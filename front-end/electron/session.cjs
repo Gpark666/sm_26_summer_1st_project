@@ -2,8 +2,8 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
-function registerSessionStore({ app, ipcMain, safeStorage }, entry) {
-  const file = path.join(app.getPath('userData'), 'camera-session.bin')
+function registerSessionStore({ app, ipcMain, safeStorage }, entry, filename = 'camera-session.bin') {
+  const file = path.join(app.getPath('userData'), filename)
   const trusted = pathToFileURL(entry).href
   let pending = Promise.resolve()
 

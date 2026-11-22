@@ -1,12 +1,13 @@
 {
   "name": "cctv-web",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --test \"src/features/services/**/*.test.mjs\"",
     "preview": "vite preview",
     "desktop:demo": "npm run build:desktop-demo && electron .",
     "desktop": "npm run build:desktop && electron .",

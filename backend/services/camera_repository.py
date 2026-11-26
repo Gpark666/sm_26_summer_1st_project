@@ -7,11 +7,12 @@
 - 대신 카메라 목록과 설정 정보는 JSON 파일 시스템으로 관리합니다.
 
 [전체 흐름 - 프론트엔드 / 백엔드 / 카메라]
-1) 백엔드가 서버(노트북)에 연결된 카메라를 리스트업하고 JSON 파일로 저장합니다.
-2) 프론트엔드가 카메라 목록을 요청하면 JSON 파일 내용을 읽어 그대로 전달합니다.
+1) 백엔드가 서버에 연결된 로컬 카메라를 탐색(scan)하거나, 네트워크 카메라를 API 로 등록해
+   JSON 파일에 기록합니다.
+2) 프론트엔드가 카메라 목록을 요청하면 JSON 파일 내용을 읽어 공개용 목록만 전달합니다.
 3) 프론트엔드가 특정 카메라의 id 로 연결을 요청하면,
-   JSON 파일에서 소스를 찾아 백엔드가 카메라와 직접 연결해 스트림을 생성합니다.
-4) 생성한 스트림 정보를 프론트엔드에 반환합니다.
+   JSON 파일에서 소스를 찾아 백엔드가 카메라와 직접 연결합니다.
+4) 연결 상태(on/off/error)를 JSON 에 기록합니다.
 
 [설계 원칙]
 - 프론트엔드는 카메라 "인덱스"를 직접 다루지 않습니다. (인덱스 직접 호출 금지)
@@ -19,9 +20,13 @@
 - 카메라 접근은 외부 웹을 거치지 않고 백엔드가 카메라와 직접 통신합니다.
 - 현재는 단일 스트림 기준이며, 추후 다중 스트림으로 확장할 수 있도록 list/dict 구조를 유지합니다.
 
-[담당 범위]
-- 이 모듈 : JSON 파일 입출력 + 카메라 소스 해석(인덱스 파싱/URL 생성) + 스트림 생성/반환
-- 기존 services/video_services.py 의 VideoService : 실제 WebRTC SDP 협상(offer/answer) 등 통신
+[역할 분리]
+- 이 모듈(저장소) : JSON 파일 입출력 + 카메라 id 조회 + 카메라 상태 기록
+- services/video_services.py 의 VideoService : 실제 카메라 소스 생성과 WebRTC SDP 협상
+
+[카메라 등록 방식 - 두 가지 병행]
+1) 탐색(scan)  : 서버에 붙은 로컬 카메라(웹캠/USB)를 자동 탐색해 JSON 에 기록
+2) API 등록    : 네트워크 카메라(RTSP/HTTP) 등을 POST /video/cameras 로 JSON 에 기록
 """
 
 import json
@@ -33,25 +38,16 @@ from uuid import uuid4
 
 import cv2
 
-# 카메라 소스/트랙 클래스는 기존 서비스 코드를 그대로 재사용합니다. (중복 구현 방지)
-from backend.services.video_services import (
-    CameraSource,
-    CameraVideoTrack,
-    LocalCameraSource,
-    NetworkCameraSource,
-)
-from backend.units.error_handler import (
-    CameraNotFoundException,
-    InvalidCameraRequestException,
-)
-
 logger = logging.getLogger(__name__)
 
 # 카메라 정보를 저장할 JSON 파일 경로 (backend/config/cameras.json)
 CAMERA_FILE_PATH = Path(__file__).resolve().parents[1] / "config" / "cameras.json"
 
-# 카메라 종류 : local(로컬 웹캠/USB) | network(RTSP/HTTP)
-CameraType = Literal["local", "network"]
+# 카메라 종류 : local(로컬 웹캠/USB) | network(RTSP/HTTP) | webrtc(휴대폰/브라우저)
+CameraType = Literal["local", "network", "webrtc"]
+
+# 카메라 연결 상태 : on(연결 중) | off(미연결) | error(오류)
+CameraStatus = Literal["on", "off", "error"]
 
 
 @dataclass
@@ -60,35 +56,11 @@ class Camera:
 
     id: str                          # 카메라 고유 키 (프론트엔드에는 이 값만 노출)
     name: str                        # 표시용 이름
-    type: CameraType                 # local(웹캠/USB) | network(RTSP/HTTP)
+    type: CameraType                 # local(웹캠/USB) | network(RTSP/HTTP) | webrtc
+    location: str | None = None      # 카메라 등록 장소(설치 위치 라벨)
     camera_index: int | None = None  # local 카메라의 OpenCV 인덱스 (JSON 에만 저장)
-    camera_url: str | None = None    # network 카메라의 주소(rtsp/http)
-
-
-@dataclass
-class CameraStream:
-    """create_stream 으로 생성된 카메라 스트림과 그 정보를 담는 값 객체입니다."""
-
-    camera: Camera
-    source: CameraSource
-    track: CameraVideoTrack
-
-    def to_response(self) -> dict:
-        """프론트엔드로 반환할 스트림 정보(dict)를 만듭니다."""
-        # 민감 정보(인덱스/URL)는 빼고 id/name/type 만 전달합니다.
-        return {
-            "status": 200,
-            "message": "카메라 스트림이 생성되었습니다.",
-            "camera": {
-                "id": self.camera.id,
-                "name": self.camera.name,
-                "type": self.camera.type,
-            },
-        }
-
-    def close(self) -> None:
-        """생성한 스트림이 사용한 카메라 연결을 정리합니다."""
-        self.source.close()
+    camera_url: str | None = None    # network 카메라의 주소(rtsp/http) (JSON 에만 저장)
+    status: CameraStatus = "off"     # 카메라 연결 상태 (on/off/error)
 
 
 class JsonCameraRepository:
@@ -126,15 +98,18 @@ class JsonCameraRepository:
         )
 
     # ------------------------------------------------------------------
-    # (기능 1) 로컬 카메라 리스트업 -> JSON 파일 생성
+    # (등록 방식 1) 로컬 카메라 탐색 -> JSON 파일 기록
     # ------------------------------------------------------------------
     def scan_local_cameras(self, max_index: int = 5) -> list[Camera]:
         """
         서버(노트북)에 연결된 로컬 카메라(노트북 웹캠, USB 웹캠 등)를 탐색합니다.
-        인덱스 0 ~ max_index-1 을 열어 실제로 영상이 읽히는 카메라만 골라 JSON 파일로 저장합니다.
-        """
-        cameras: list[Camera] = []
+        인덱스 0 ~ max_index-1 을 열어 실제로 영상이 읽히는 카메라만 JSON 에 반영합니다.
 
+        [병합 규칙]
+        - 기존에 등록된 네트워크 카메라는 그대로 유지합니다.
+        - 기존 로컬 카메라는 camera_index 가 같으면 id/이름/장소/상태를 보존합니다.
+        """
+        found_indexes: list[int] = []
         for index in range(max_index):
             capture = cv2.VideoCapture(index)
             try:
@@ -147,39 +122,82 @@ class JsonCameraRepository:
             finally:
                 capture.release()
 
-            cameras.append(
+            found_indexes.append(index)
+
+        existing = self._read_all()
+
+        # 기존 로컬 카메라를 camera_index 로 찾아 재사용합니다. (id/상태 보존)
+        local_by_index = {
+            camera.camera_index: camera
+            for camera in existing
+            if camera.type == "local" and camera.camera_index is not None
+        }
+        # 네트워크(API 등록) 카메라는 그대로 유지합니다.
+        kept = [camera for camera in existing if camera.type != "local"]
+
+        scanned: list[Camera] = []
+        for index in found_indexes:
+            previous = local_by_index.get(index)
+            if previous is not None:
+                scanned.append(previous)
+                continue
+
+            scanned.append(
                 Camera(
                     id=str(uuid4()),          # 프론트엔드가 사용할 고유 키
                     name=f"local-camera-{index}",
                     type="local",
                     camera_index=index,       # 실제 연결에 쓸 인덱스는 JSON 에만 저장
+                    status="off",
                 )
             )
 
-        self._write_all(cameras)
+        merged = kept + scanned
+        self._write_all(merged)
         logger.info(
-            "로컬 카메라 %d대를 JSON 파일로 저장했습니다: %s",
-            len(cameras),
+            "로컬 카메라 탐색 완료: 발견 %d대, 저장 위치=%s",
+            len(scanned),
             self.file_path,
         )
-        return cameras
+        return merged
 
     # ------------------------------------------------------------------
-    # (기능 2) JSON 파일 -> 프론트엔드 전달용 목록
+    # (등록 방식 2) API 등록 -> JSON 파일 기록
+    # ------------------------------------------------------------------
+    def create(
+        self,
+        name: str,
+        camera_type: CameraType,
+        camera_index: int | None = None,
+        camera_url: str | None = None,
+        location: str | None = None,
+    ) -> Camera:
+        """
+        카메라를 JSON 파일에 새로 등록합니다.
+        주로 탐색이 불가능한 네트워크 카메라(RTSP/HTTP) 등록에 사용합니다.
+        """
+        camera = Camera(
+            id=str(uuid4()),
+            name=name,
+            type=camera_type,
+            location=location,
+            camera_index=camera_index,
+            camera_url=camera_url,
+            status="off",
+        )
+
+        cameras = self._read_all()
+        cameras.append(camera)
+        self._write_all(cameras)
+        logger.info("카메라 등록 완료: id=%s, name=%s, type=%s", camera.id, name, camera_type)
+        return camera
+
+    # ------------------------------------------------------------------
+    # (조회) 목록 / 단일 / 프론트 전달용
     # ------------------------------------------------------------------
     def list(self) -> list[Camera]:
         """JSON 파일에 저장된 카메라 목록(원본)을 반환합니다."""
         return self._read_all()
-
-    def list_for_frontend(self) -> list[dict]:
-        """
-        프론트엔드로 넘길 형태(dict)로 카메라 목록을 가공합니다.
-        민감 정보(카메라 인덱스, URL 등)는 노출하지 않고 id/name/type 만 전달합니다.
-        """
-        return [
-            {"id": camera.id, "name": camera.name, "type": camera.type}
-            for camera in self._read_all()
-        ]
 
     def get(self, camera_id: str) -> Camera | None:
         """camera id 로 단일 카메라 정보를 조회합니다. (인덱스 직접 호출 대신 id 사용)"""
@@ -188,69 +206,42 @@ class JsonCameraRepository:
             None,
         )
 
-    # ------------------------------------------------------------------
-    # (기능 3) 프론트엔드 연결 요청 -> 스트림 생성
-    # ------------------------------------------------------------------
-    def _build_source(self, camera: Camera) -> int | str:
+    def list_for_frontend(self) -> list[dict]:
         """
-        카메라 정보를 OpenCV 가 사용할 소스 값으로 변환합니다.
-        = "카메라 인덱스 파싱 / URL 생성" 단계
-        - local  : camera_index(int) 를 그대로 사용
-        - network: camera_url(str, rtsp/http) 을 그대로 사용
+        프론트엔드로 넘길 형태(dict)로 카메라 목록을 가공합니다.
+        민감 정보(카메라 인덱스, URL 등)는 노출하지 않고
+        id / name / type / location(등록 장소) / status(상태) 만 전달합니다.
         """
-        if camera.type == "local":
-            if camera.camera_index is None:
-                raise InvalidCameraRequestException(
-                    "local 카메라에 camera_index 정보가 없습니다."
-                )
-            return camera.camera_index
-
-        if camera.type == "network":
-            if not camera.camera_url:
-                raise InvalidCameraRequestException(
-                    "network 카메라에 camera_url 정보가 없습니다."
-                )
-            return camera.camera_url
-
-        raise InvalidCameraRequestException(
-            f"지원하지 않는 카메라 타입입니다: {camera.type}"
-        )
-
-    def create_stream(self, camera_id: str) -> CameraStream:
-        """
-        프론트엔드의 연결 요청(camera id)을 받아 실제 카메라 스트림을 생성합니다.
-        1) JSON 파일에서 camera id 로 카메라 정보를 찾습니다.
-        2) 카메라 정보를 OpenCV 소스(인덱스/URL)로 변환합니다.
-        3) 백엔드가 카메라와 직접 연결해 프레임을 읽는 소스를 만듭니다.
-        4) WebRTC 로 송출 가능한 영상 트랙(스트림)으로 감쌉니다.
-        """
-        camera = self.get(camera_id)
-        if camera is None:
-            raise CameraNotFoundException(f"camera id={camera_id} 를 찾을 수 없습니다.")
-
-        if camera.type == "local":
-            source: CameraSource = LocalCameraSource(int(self._build_source(camera)))
-        else:
-            source = NetworkCameraSource(str(self._build_source(camera)))
-
-        track = CameraVideoTrack(source)
-        logger.info(
-            "카메라 스트림 생성 완료: camera_id=%s, type=%s",
-            camera.id,
-            camera.type,
-        )
-        return CameraStream(camera=camera, source=source, track=track)
+        return [
+            {
+                "id": camera.id,
+                "name": camera.name,
+                "type": camera.type,
+                "location": camera.location,
+                "status": camera.status,
+            }
+            for camera in self._read_all()
+        ]
 
     # ------------------------------------------------------------------
-    # (기능 4) 생성한 스트림 정보 반환
+    # (상태) 카메라 연결 상태 기록
     # ------------------------------------------------------------------
-    def create_stream_response(self, camera_id: str) -> dict:
+    def update_status(self, camera_id: str, status: CameraStatus) -> Camera | None:
         """
-        연결 요청을 받아 스트림을 생성하고, 프론트엔드에 반환할 정보(dict)를 만듭니다.
-        (스트림 객체 자체는 WebRTC 협상에서 사용하고, 프론트엔드에는 요약 정보를 반환합니다.)
+        camera id 의 연결 상태(on/off/error)를 JSON 에 기록합니다.
+        JSON 에 없는 id(예: 휴대폰 카메라)는 아무 것도 하지 않습니다.
         """
-        stream = self.create_stream(camera_id)
-        return stream.to_response()
+        cameras = self._read_all()
+        target: Camera | None = None
+        for camera in cameras:
+            if camera.id == camera_id:
+                camera.status = status
+                target = camera
+
+        if target is not None:
+            self._write_all(cameras)
+            logger.info("카메라 상태 변경: id=%s -> %s", camera_id, status)
+        return target
 
 
 # 애플리케이션 전역에서 재사용하는 저장소 인스턴스

@@ -1,12 +1,12 @@
-import type { LiveTopBarProps } from '../component/LiveTopBar'
+import type { MonitoringToolbarProps } from '../component/MonitoringToolbar'
 import { cameraPath } from '../router/paths'
 import { useEffect, useEffectEvent, useState, type MouseEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import type { Camera, CameraSource } from '../types/api/camera'
-import { layoutOptions, pageOf, parseLayout, type Layout } from '../features/services/live-monitoring/layout'
-import { serverOrderKey, arrange, readLayouts } from '../features/services/live-monitoring/order'
-import { useCameraList } from './useCameraList'
-import { backTarget, readFrom, readMoved, returnTo } from '../features/services/camera-zoom/returnPath'
+import { layoutOptions, pageOf, parseLayout, type Layout } from '../features/services/live-monitoring/monitoringGridLayout'
+import { serverOrderKey, arrange, readLayouts } from '../features/services/live-monitoring/cameraGridOrder'
+import { useCameraListData } from './useCameraListData'
+import { backTarget, readFrom, readMoved, returnTo } from '../features/services/camera-zoom/zoomReturnNavigation'
 
 export type CameraZoomPageProps = {
   source: CameraSource
@@ -20,7 +20,7 @@ export function useCameraZoom({ source }: CameraZoomPageProps) {
   const { state } = useLocation()
   const from = readFrom(state)
   const moved = readMoved(state)
-  const { rows, loading, error, updated, refresh } = useCameraList(source)
+  const { rows, loading, error, updated, refresh } = useCameraListData(source)
   // W01에서 바꾼 그리드·위치(전체 위치 포함)별 칸 배치를 그대로 따른다.
   const orderStorageKey = source.token ? serverOrderKey : undefined
   const [saved] = useState(() => readLayouts(undefined, orderStorageKey))
@@ -70,7 +70,7 @@ export function useCameraZoom({ source }: CameraZoomPageProps) {
     if (!(event.target as HTMLElement).closest('button')) back()
   }
 
-  const toolbar: LiveTopBarProps = {
+  const toolbar: MonitoringToolbarProps = {
     layout: '1x1',
     layoutOptions: [['1x1', '1×1'], ...layoutOptions],
     onLayout: value => {

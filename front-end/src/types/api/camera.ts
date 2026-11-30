@@ -14,4 +14,4 @@ export type CameraSource = {
   playback?: (camera: Camera, signal: AbortSignal) => Promise<unknown>
 }
 
-export type RegisteredCamera = { id: string; name: string; type: string }
+export type RegisteredCamera = { id: string; name: string; type: string; location?: string | null }

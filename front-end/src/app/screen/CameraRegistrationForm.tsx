@@ -3,14 +3,14 @@ import type { CameraDraft, DemoScenario } from '../../types/api/cameraRegistrati
 import CameraFormField from '../../component/CameraFormField'
 import cameraIcon from '../../assets/icons/camera.svg'
 import '../../styles/camera-add.css'
-import { useCameraDraft, type CameraDraftPageProps } from '../../hook/useCameraDraft'
+import { useCameraRegistrationForm, type CameraRegistrationFormProps } from '../../hook/useCameraRegistrationForm'
 
-export default function CameraDraftPage(props: CameraDraftPageProps) {
+export default function CameraRegistrationForm(props: CameraRegistrationFormProps) {
   const { gateway, onPreview } = props
   const {
     draft, errors, phase, phaseText, notice, scenario, changeScenario, receipt,
     form, busy, change, test, save, cancel
-  } = useCameraDraft(props)
+  } = useCameraRegistrationForm(props)
 
   return <main className="w10">
     <header className="w10-head"><button type="button" onClick={cancel} disabled={phase === 'saving'} aria-label="카메라 목록으로 돌아가기">← 목록</button><h1>카메라 추가</h1><span>{gateway.demo ? '시연 모드' : '서버 연동 준비'}</span></header>

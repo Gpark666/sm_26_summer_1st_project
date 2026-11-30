@@ -1,8 +1,8 @@
 import { cameraStatusLabels } from '../../features/services/camera-list/cameraStatus'
 import CameraListError from '../../component/CameraListError'
-import { formatTime } from '../../features/services/playback/formatTime'
+import { formatTime } from '../../features/services/playback/formatPlaybackTime'
 import '../../styles/camera-list.css'
-import { useCameraCatalog, type CameraListPageProps } from '../../hook/useCameraCatalog'
+import { useCameraListPage, type CameraListPageProps } from '../../hook/useCameraListPage'
 
 export default function CameraListPage(props: CameraListPageProps) {
   const { source, onOpenLive, onAddCamera } = props
@@ -10,7 +10,7 @@ export default function CameraListPage(props: CameraListPageProps) {
     rows, loading, error, updated, query, setQuery, location,
     setLocation, status, setStatus, removing, deleteError, remove,
     online, locations, shown, refresh, reset
-  } = useCameraCatalog(props)
+  } = useCameraListPage(props)
   return <main className="w03">
     <header className="w03-head"><h1>카메라 목록</h1><span>{source.demo ? '예시 데이터' : '서버 데이터'}</span></header>
     <div className="w03-body">

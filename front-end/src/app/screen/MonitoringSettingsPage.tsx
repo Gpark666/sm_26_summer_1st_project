@@ -1,13 +1,13 @@
-import { layouts, type Layout } from '../../features/services/monitoring-settings/settings'
+import { layouts, type Layout } from '../../features/services/monitoring-settings/monitoringPreferences'
 import '../../styles/monitoring-settings.css'
-import { useSettingsForm, type MonitoringSettingsPageProps } from '../../hook/useSettingsForm'
+import { useMonitoringSettingsForm, type MonitoringSettingsPageProps } from '../../hook/useMonitoringSettingsForm'
 
 export default function MonitoringSettingsPage(props: MonitoringSettingsPageProps) {
   const { initialNotice } = props
   const {
     draft, feedback, locations, location, dirty, edit, save,
     restoreDefaults, retryLocations
-  } = useSettingsForm(props)
+  } = useMonitoringSettingsForm(props)
   return <main className="w04">
     <header className="w04-header"><h1>관제 설정</h1><small>관제 환경</small></header>
     <form className="w04-content" onSubmit={event => { event.preventDefault(); save() }}>

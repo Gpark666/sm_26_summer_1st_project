@@ -1,4 +1,4 @@
-import MenuLinks from '../../component/MenuLinks'
+import NavigationMenuLinks from '../../component/NavigationMenuLinks'
 import '../../styles/shell.css'
 
 type Props = {
@@ -12,7 +12,7 @@ export default function Sidebar({ collapsed, onToggle }: Props) {
       aria-expanded={!collapsed} onClick={onToggle}>{collapsed ? '‹' : '›'}</button>
     {!collapsed && <nav aria-label="메인 메뉴">
       <p>관제</p>
-      <MenuLinks />
+      <NavigationMenuLinks />
       <p>운영</p><button disabled>이벤트 히스토리</button><button disabled>감시 구역 설정</button>
     </nav>}
   </aside>

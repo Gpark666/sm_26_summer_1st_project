@@ -16,7 +16,7 @@ type Props = {
   actions?: ReactNode
 }
 
-export default function LiveTile({ camera, source, onOpen, moving, onKeyDown, onBlur, dnd, actions }: Props) {
+export default function MonitoringCameraTile({ camera, source, onOpen, moving, onKeyDown, onBlur, dnd, actions }: Props) {
   // 재시도 버튼을 빠르게 두 번 눌러도 확대 화면으로 넘어가지 않게 한다.
   function doubleClick(event: MouseEvent<HTMLLIElement>) {
     if (!(event.target as HTMLElement).closest('button')) onOpen(camera)

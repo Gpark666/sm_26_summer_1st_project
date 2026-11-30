@@ -1,9 +1,9 @@
-import { useRegisteredPreview } from '../hook/useRegisteredPreview'
+import { useRegisteredCameraVideoPreview } from '../hook/useRegisteredCameraVideoPreview'
 
-export default function RegisteredPreview({ onBack }: { onBack: () => void }) {
+export default function RegisteredCameraVideoPreview({ onBack }: { onBack: () => void }) {
   const {
     rows, id, setId, username, setUsername, password, setPassword, status, active, player, connect, disconnect, reload
-  } = useRegisteredPreview()
+  } = useRegisteredCameraVideoPreview()
   return <main className="w10"><header className="w10-head"><h1>등록된 카메라 실제 영상</h1></header>
     <div className="w10-body"><section className="w10-card">
       <p className="w10-hint">이 PC의 백엔드에 등록된 카메라를 선택하세요. 같은 이름의 카메라는 ID로 구분할 수 있습니다.</p>

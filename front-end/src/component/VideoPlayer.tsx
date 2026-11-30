@@ -1,4 +1,4 @@
-import { canRetry } from '../features/services/playback/playerState'
+import { canRetry } from '../features/services/playback/videoPlayerState'
 import cameraIcon from '../assets/icons/camera.svg'
 import errorIcon from '../assets/icons/error.svg'
 import loadingIcon from '../assets/icons/loading.svg'

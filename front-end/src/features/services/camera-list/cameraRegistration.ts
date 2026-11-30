@@ -1,6 +1,6 @@
 import type { CameraDraft, DraftErrors, CameraRegistration, DemoScenario, CameraAddGateway } from '../../../types/api/cameraRegistration'
 import type { Camera, CameraSource } from '../../../types/api/camera'
-import { parseList } from './cameraApi.ts'
+import { parseList } from './cameraSources.ts'
 
 export const fieldLimits = { name: 100, location: 100, memo: 500 }
 export const initialDraft: CameraDraft = {

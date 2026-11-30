@@ -1,12 +1,12 @@
-import type { LiveTopBarProps } from '../component/LiveTopBar'
+import type { MonitoringToolbarProps } from '../component/MonitoringToolbar'
 import { cameraPath } from '../router/paths'
 import { useRef, useState, type HTMLAttributes, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import type { Camera, CameraSource } from '../types/api/camera'
-import { filterCameras } from '../features/services/camera-list/cameraApi'
-import { useCameraList } from './useCameraList'
-import { layoutOptions, layoutLabels, layouts, pageCount, parseLayout, parsePage, startView, type Layout } from '../features/services/live-monitoring/layout'
-import { serverOrderKey, arrange, moveSlot, neighbor, pageCells, readLayouts, saveLayout } from '../features/services/live-monitoring/order'
+import { filterCameras } from '../features/services/camera-list/cameraSources'
+import { useCameraListData } from './useCameraListData'
+import { layoutOptions, layoutLabels, layouts, pageCount, parseLayout, parsePage, startView, type Layout } from '../features/services/live-monitoring/monitoringGridLayout'
+import { serverOrderKey, arrange, moveSlot, neighbor, pageCells, readLayouts, saveLayout } from '../features/services/live-monitoring/cameraGridOrder'
 
 export type LiveMonitoringPageProps = {
   source: CameraSource
@@ -17,7 +17,7 @@ export type LiveMonitoringPageProps = {
 type Move = { id: string, target: number, view: string, keyboard: boolean }
 
 export function useLiveMonitoring({ source, preferred }: LiveMonitoringPageProps) {
-  const { rows, loading, error, updated, refresh } = useCameraList(source)
+  const { rows, loading, error, updated, refresh } = useCameraListData(source)
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const current = useLocation()
@@ -176,7 +176,7 @@ export function useLiveMonitoring({ source, preferred }: LiveMonitoringPageProps
   const moving = (id: string | null, index: number) =>
     !active ? undefined : active.id === id ? 'source' : active.target === index ? 'target' : undefined
 
-  const toolbar: LiveTopBarProps = {
+  const toolbar: MonitoringToolbarProps = {
     layout, layoutOptions,
     onLayout: value => update({ layout: parseLayout(value) }),
     locations, location, onLocation: value => update({ location: value }),

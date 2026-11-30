@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseLayout, pageCount, parsePage, pageItems, pageOf, preferredLayout, startView } from './layout.ts'
+import { parseLayout, pageCount, parsePage, pageItems, pageOf, preferredLayout, startView } from './monitoringGridLayout.ts'
 
 const rows = Array.from({ length: 18 }, (_, index) => index + 1)
 test('레이아웃 쿼리를 읽고 잘못된 값은 2×2로 본다', () => {

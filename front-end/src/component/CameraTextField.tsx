@@ -1,4 +1,4 @@
-import { fieldLimits } from '../features/services/camera-list/cameraAdd'
+import { fieldLimits } from '../features/services/camera-list/cameraRegistration'
 import type { CameraDraft } from '../types/api/cameraRegistration'
 import CameraFormField from './CameraFormField'
 

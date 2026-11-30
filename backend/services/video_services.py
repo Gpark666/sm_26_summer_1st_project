@@ -1,6 +1,6 @@
 import asyncio
 from abc import ABC, abstractmethod
-from typing import Dict, Literal, Set
+from typing import Dict, Set
 
 import cv2
 from aiortc import MediaStreamTrack, RTCPeerConnection, RTCSessionDescription, VideoStreamTrack
@@ -8,57 +8,17 @@ from aiortc.contrib.media import MediaRelay
 from aiortc.mediastreams import MediaStreamError
 from av import VideoFrame
 
+# 카메라 정보(Camera)와 저장소는 JSON 파일 기반 camera_repository 를 그대로 사용합니다.
+from backend.services.camera_repository import (
+    Camera,
+    camera_repository,
+)
 from backend.units.error_handler import (
     CameraNotFoundException,
     StreamDisconnectedException,
     VideoReadException,
 )
-from dataclasses import dataclass
-from uuid import uuid4
 
-
-CameraType = Literal["local", "network", "webrtc"]
-
-#임시 카메라 테스터 코드
-@dataclass
-class Camera:
-    id: str
-    name: str
-    type: CameraType
-    camera_index: int | None = None
-    camera_url: str | None = None
-
-class InMemoryCameraRepository:
-    def __init__(self) -> None:
-        self.cameras: dict[str, Camera] = {}
-
-    def create(
-        self,
-        name: str,
-        camera_type: CameraType,
-        camera_index: int | None = None,
-        camera_url: str | None = None,
-    ) -> Camera:
-        camera = Camera(
-            id=str(uuid4()),
-            name=name,
-            type=camera_type,
-            camera_index=camera_index,
-            camera_url=camera_url,
-        )
-        self.cameras[camera.id] = camera
-        return camera
-
-    def remove(self, camera_id: str) -> bool:
-        return self.cameras.pop(camera_id, None) is not None
-
-    def list(self) -> list[Camera]:
-        return list(self.cameras.values())
-
-    def get(self, camera_id: str) -> Camera | None:
-        return self.cameras.get(camera_id)
-#---------------------
-    
 # 카메라 종류에 따라 영상 프레임을 읽는 서비스입니다. 
 # USB 웹캠, RTSP/HTTP 카메라, WebRTC 브라우저/휴대폰 카메라를 지원합니다.
 class CameraSource(ABC):
@@ -152,8 +112,9 @@ class VideoService:
         self.sources: Dict[RTCPeerConnection, CameraSource] = {}
         self.incoming_sources: Dict[RTCPeerConnection, Set[WebRTCSource]] = {}
         self.incoming_tasks: Set[asyncio.Task[None]] = set()
+        # 연결된 peer connection 이 사용하는 카메라 id (종료 시 상태 갱신용)
+        self.connection_cameras: Dict[RTCPeerConnection, str] = {}
         self.relay = MediaRelay()
-        self.camera_ids: dict[RTCPeerConnection, str] = {}
 
     async def create_answer(
         self,
@@ -162,7 +123,8 @@ class VideoService:
     ) -> RTCSessionDescription:
         peer_connection = RTCPeerConnection()
         self.peer_connections.add(peer_connection)
-        self.camera_ids[peer_connection] = camera.id
+        # 연결이 끊길 때 카메라 상태를 갱신할 수 있도록 카메라 id 를 기억해 둡니다.
+        self.connection_cameras[peer_connection] = camera.id
 
         @peer_connection.on("connectionstatechange")
         async def on_connectionstatechange() -> None:
@@ -210,12 +172,17 @@ class VideoService:
             if peer_connection.localDescription is None:
                 raise StreamDisconnectedException()
 
+            # 스트림 생성 성공 -> JSON 에 카메라 상태를 "on" 으로 기록합니다.
+            camera_repository.update_status(camera.id, "on")
             return peer_connection.localDescription
         except (CameraNotFoundException, VideoReadException, StreamDisconnectedException):
             await self.close_connection(peer_connection)
+            # 연결 실패 -> 카메라 상태를 "error" 로 기록합니다. (close 로 인한 off 를 덮어씀)
+            camera_repository.update_status(camera.id, "error")
             raise
         except (RuntimeError, ValueError) as exc:
             await self.close_connection(peer_connection)
+            camera_repository.update_status(camera.id, "error")
             raise StreamDisconnectedException() from exc
 
     async def _consume_for_ai(self, source: WebRTCSource) -> None:
@@ -233,7 +200,6 @@ class VideoService:
 #ai서버 생길 시 고칠 부분========!!!
 #ai서버 생길 시 고칠 부분========!!!
     async def close_connection(self, peer_connection: RTCPeerConnection) -> None:
-        self.camera_ids.pop(peer_connection, None)
         source = self.sources.pop(peer_connection, None)
         if source:
             source.close()
@@ -242,16 +208,16 @@ class VideoService:
             incoming_source.close()
 
         self.peer_connections.discard(peer_connection)
-        await peer_connection.close()
 
-    async def close_camera(self, camera_id: str) -> None:
-        for peer, registered_id in list(self.camera_ids.items()):
-            if registered_id == camera_id:
-                await self.close_connection(peer)
+        # 연결이 끊긴 카메라의 상태를 JSON 에 "off" 로 기록합니다.
+        camera_id = self.connection_cameras.pop(peer_connection, None)
+        if camera_id is not None:
+            camera_repository.update_status(camera_id, "off")
+
+        await peer_connection.close()
 
     async def close_all(self) -> None:
         for peer_connection in list(self.peer_connections):
             await self.close_connection(peer_connection)
 
-camera_repository = InMemoryCameraRepository() #임시용 코드
 video_service = VideoService()

@@ -1,10 +1,10 @@
-import { defaultUsername } from '../features/services/camera-list/connection'
-import { useServerAccess, type ServerAccessProps } from '../hook/useServerAccess'
+import { defaultUsername } from '../features/services/camera-list/cameraServerConfig'
+import { useCameraServerConnection, type CameraServerConnectionProps } from '../hook/useCameraServerConnection'
 
-export default function ServerAccess(props: ServerAccessProps) {
+export default function CameraServerConnection(props: CameraServerConnectionProps) {
   const {
     phase, message, busy, retry, submit, logout
-  } = useServerAccess(props)
+  } = useCameraServerConnection(props)
   return <section className="server-access" aria-label="서버 연결">
     {phase === 'ready' && <button disabled={busy} onClick={() => void logout()}>서버 관제 종료</button>}
     {phase === 'checking' && <span role="status">서버 연결 확인 중…</span>}

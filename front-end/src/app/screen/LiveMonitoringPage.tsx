@@ -1,7 +1,7 @@
 import CameraListError from '../../component/CameraListError'
-import CameraPicker from '../../component/CameraPicker'
-import LiveTile from '../../component/LiveTile'
-import LiveTopBar from '../../component/LiveTopBar'
+import CameraSlotSelectionDialog from '../../component/CameraSlotSelectionDialog'
+import MonitoringCameraTile from '../../component/MonitoringCameraTile'
+import MonitoringToolbar from '../../component/MonitoringToolbar'
 import { useLiveMonitoring, type LiveMonitoringPageProps } from '../../hook/useLiveMonitoring'
 
 export default function LiveMonitoringPage(props: LiveMonitoringPageProps) {
@@ -11,7 +11,7 @@ export default function LiveMonitoringPage(props: LiveMonitoringPageProps) {
     shown, slots, page, start, items, active, choosing, update, open, choose, pick, keyDown, blur, drag, drop, moving
   } = useLiveMonitoring(props)
   return <main className="w01">
-    <LiveTopBar {...toolbar} />
+    <MonitoringToolbar {...toolbar} />
     <p className="w01-sr" aria-live="polite">{notice}</p>
     <CameraListError error={error} hasPrevious={!!updated} className="w01-alert" onRetry={refresh} />
     {loading && !updated && <p role="status" className="w01-message">카메라 목록을 불러오는 중입니다.</p>}
@@ -20,7 +20,7 @@ export default function LiveMonitoringPage(props: LiveMonitoringPageProps) {
       <button onClick={() => update({ location: '' })}>전체 위치 보기</button></div>}
     {shown.length > 0 && <ul ref={grid} className={'w01-grid' + (active ? ' is-moving' : '')} data-layout={layout} aria-label={'카메라 ' + page + '페이지'}>
       {items.map((item, index) => item
-        ? <LiveTile key={item.cameraId} camera={item} source={source} onOpen={open}
+        ? <MonitoringCameraTile key={item.cameraId} camera={item} source={source} onOpen={open}
           moving={moving(item.cameraId, index)} onKeyDown={event => keyDown(event, item, index)} onBlur={() => blur(item)}
           dnd={{ ...drag(item, index), ...drop(index) }}
           actions={<button className="vp-action" aria-label={`‘${item.name}’ 칸에 볼 카메라 바꾸기`} title="이 칸에 볼 카메라 바꾸기"
@@ -31,7 +31,7 @@ export default function LiveMonitoringPage(props: LiveMonitoringPageProps) {
           {...drop(index)}>{active ? <span aria-hidden="true">여기에 놓기</span>
             : <button className="w01-fill" aria-label={`${index + 1}번째 빈 칸에 카메라 넣기`} onClick={() => choose(index)}>+ 카메라 넣기</button>}</li>)}
     </ul>}
-    {choosing && <CameraPicker slot={start + choosing.index} layout={layout} slots={slots}
+    {choosing && <CameraSlotSelectionDialog slot={start + choosing.index} layout={layout} slots={slots}
       onPick={pick} onClose={() => setPicking(null)} />}
   </main>
 }

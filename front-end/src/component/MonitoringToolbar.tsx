@@ -3,7 +3,7 @@ import nextIcon from '../assets/icons/page-next.svg'
 import previousIcon from '../assets/icons/page-prev.svg'
 import '../styles/live-monitoring.css'
 
-export type LiveTopBarProps = {
+export type MonitoringToolbarProps = {
   layout: string
   layoutOptions: [string, string][]
   onLayout: (value: string) => void
@@ -21,7 +21,7 @@ export type LiveTopBarProps = {
   onResetOrder?: () => void
 }
 
-export default function LiveTopBar(props: LiveTopBarProps) {
+export default function MonitoringToolbar(props: MonitoringToolbarProps) {
   return <header className="w01-head">
     <h1>{props.onBack
       ? <button className="w01-back" title="더블클릭 또는 Esc로도 돌아갈 수 있어요" onClick={props.onBack}>‹ 라이브 관제</button>

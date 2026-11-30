@@ -1,5 +1,5 @@
 // node:test에서도 바로 불러올 수 있게 확장자를 붙인다.
-import { layouts, type Layout } from './layout.ts'
+import { layouts, type Layout } from './monitoringGridLayout.ts'
 
 // 칸 번호(페이지를 이어 붙인 번호) → 카메라 ID. null은 빈자리다.
 export type Slots = (string | null)[]

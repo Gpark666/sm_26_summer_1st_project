@@ -1,5 +1,5 @@
-import { createDemoCameraAddGateway, createUnavailableCameraAddGateway, withRegisteredDemoCameras } from '../../features/services/camera-list/cameraAdd'
-import { demoSource, disconnectedSource, realSource } from '../../features/services/camera-list/cameraApi'
+import { createDemoCameraAddGateway, createUnavailableCameraAddGateway, withRegisteredDemoCameras } from '../../features/services/camera-list/cameraRegistration'
+import { demoSource, disconnectedSource, realSource } from '../../features/services/camera-list/cameraSources'
 
 const demo = import.meta.env.MODE === 'desktop-demo' || import.meta.env.VITE_CAMERA_MODE === 'demo'
 const legacyApi = import.meta.env.VITE_CAMERA_MODE === 'api'

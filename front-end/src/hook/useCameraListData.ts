@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { Camera, CameraSource } from '../types/api/camera'
-import { failureMessage } from '../features/services/playback/playerState'
+import { failureMessage } from '../features/services/playback/videoPlayerState'
 
 // W01·W02 공통 목록 조회. 실패해도 마지막으로 받은 목록은 유지한다.
-export function useCameraList(source: CameraSource) {
+export function useCameraListData(source: CameraSource) {
   const [rows, setRows] = useState<Camera[]>([])
   const [attempt, setAttempt] = useState(0)
   const [loading, setLoading] = useState(true)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { demoSource, realSource, parseList, filterCameras } from './cameraApi.ts'
+import { demoSource, realSource, parseList, filterCameras } from './cameraSources.ts'
 
 const signal = new AbortController().signal
 const camera = { cameraId: 7, name: '정문 점자블록', location: '본관 1층', status: 'online', lastSeenAt: null }

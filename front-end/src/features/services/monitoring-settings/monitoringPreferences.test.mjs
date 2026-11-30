@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { defaults, layouts, liveViewOptions, preferenceKey, readPreferences, samePreferences,
-  savePreferences, shouldHighlightCamera, validLocation } from './settings.ts'
+  savePreferences, shouldHighlightCamera, validLocation } from './monitoringPreferences.ts'
 
 function memory() {
   const map = new Map()

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CameraAddGateway, CameraDraft, DemoScenario, DraftErrors, TestReceipt } from '../types/api/cameraRegistration'
-import { initialDraft, validateDraft } from '../features/services/camera-list/cameraAdd'
+import { initialDraft, validateDraft } from '../features/services/camera-list/cameraRegistration'
 
 export type CameraAddPageProps = { gateway: CameraAddGateway; onCancel: () => void; onSaved: () => void }
 type Phase = 'idle' | 'testing' | 'tested' | 'saving' | 'failed'
 function message(error: unknown) { return error instanceof Error ? error.message : '요청을 처리하지 못했습니다. 다시 시도해 주세요.' }
 
-export type CameraDraftPageProps = CameraAddPageProps & { onPreview: () => void }
+export type CameraRegistrationFormProps = CameraAddPageProps & { onPreview: () => void }
 
-export function useCameraDraft({ gateway, onCancel, onSaved }: CameraDraftPageProps) {
+export function useCameraRegistrationForm({ gateway, onCancel, onSaved }: CameraRegistrationFormProps) {
   const [draft, setDraft] = useState<CameraDraft>({ ...initialDraft })
   const [errors, setErrors] = useState<DraftErrors>({})
   const [phase, setPhase] = useState<Phase>('idle')

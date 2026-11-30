@@ -1,15 +1,15 @@
-import { requestTimeoutMs, sessionCheckIntervalMs, serverPaths } from '../features/services/camera-list/connection'
-import { serverSource } from '../features/services/camera-list/serverSource'
+import { requestTimeoutMs, sessionCheckIntervalMs, serverPaths } from '../features/services/camera-list/cameraServerConfig'
+import { serverSource } from '../features/services/camera-list/registeredCameraSource'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { CameraSource } from '../types/api/camera'
-import { disconnectedSource } from '../features/services/camera-list/cameraApi'
-import { api, login, ServerError } from '../features/services/camera-list/serverVideo'
+import { disconnectedSource } from '../features/services/camera-list/cameraSources'
+import { api, login, ServerError } from '../features/services/camera-list/cameraServerApi'
 
 type Phase = 'checking' | 'login' | 'ready' | 'error'
 
-export type ServerAccessProps = { change: (source: CameraSource) => void }
+export type CameraServerConnectionProps = { change: (source: CameraSource) => void }
 
-export function useServerAccess({ change }: ServerAccessProps) {
+export function useCameraServerConnection({ change }: CameraServerConnectionProps) {
   const [phase, setPhase] = useState<Phase>('checking')
   const [message, setMessage] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -17,6 +17,25 @@ export function useServerAccess({ change }: ServerAccessProps) {
   const memory = useRef<string | null>(null)
   const submission = useRef<AbortController | null>(null)
   useEffect(() => () => submission.current?.abort(), [])
+  useEffect(() => {
+    const invalidate = () => {
+      memory.current = null
+      change(disconnectedSource)
+      void window.cameraSession?.clear().then(() => {
+        setMessage('인증이 만료되었거나 유효하지 않습니다. 다시 로그인해 주세요.')
+        setPhase('login')
+      }).catch(() => {
+        setMessage('보안 저장소를 확인해 주세요.')
+        setPhase('error')
+      })
+      if (!window.cameraSession) {
+        setMessage('인증이 만료되었거나 유효하지 않습니다. 다시 로그인해 주세요.')
+        setPhase('login')
+      }
+    }
+    window.addEventListener('camera-session-invalid', invalidate)
+    return () => window.removeEventListener('camera-session-invalid', invalidate)
+  }, [change])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -27,11 +46,13 @@ export function useServerAccess({ change }: ServerAccessProps) {
       try {
         const token = memory.current ?? await window.cameraSession?.read()
         signal.throwIfAborted()
-        await api(token ? serverPaths.session : serverPaths.health, {
-          signal, headers: token ? { Authorization: 'Bearer ' + token } : {},
-        })
+        await api(serverPaths.health, { signal })
         signal.throwIfAborted()
         if (!token) { setPhase('login'); return }
+        let expires = 0
+        try { expires = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp }
+        catch { expires = 0 }
+        if (!Number.isFinite(expires) || expires * 1000 <= Date.now()) throw new ServerError(401, '인증 만료')
         memory.current = token
         if (activeToken !== token) {
           activeToken = token

@@ -1,5 +1,5 @@
 import CameraListError from '../../component/CameraListError'
-import LiveTopBar from '../../component/LiveTopBar'
+import MonitoringToolbar from '../../component/MonitoringToolbar'
 import VideoPlayer from '../../component/VideoPlayer'
 import '../../styles/camera-zoom.css'
 import { useCameraZoom, type CameraZoomPageProps } from '../../hook/useCameraZoom'
@@ -10,7 +10,7 @@ export default function CameraZoomPage(props: CameraZoomPageProps) {
     toolbar, cameraId, camera, loading, error, updated, refresh, back, doubleClick
   } = useCameraZoom(props)
   return <main className="w01 w02">
-    <LiveTopBar {...toolbar} />
+    <MonitoringToolbar {...toolbar} />
     <CameraListError error={error} hasPrevious={!!updated} className="w01-alert" onRetry={refresh} />
     {loading && !updated && <p role="status" className="w01-message">카메라 목록을 불러오는 중입니다.</p>}
     {updated && !camera && <div role="alert" className="w01-message w02-missing">

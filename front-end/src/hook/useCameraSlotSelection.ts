@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Camera } from '../types/api/camera'
-import { filterCameras } from '../features/services/camera-list/cameraApi'
-import type { Layout } from '../features/services/live-monitoring/layout'
-import { positionOf } from '../features/services/live-monitoring/order'
+import { filterCameras } from '../features/services/camera-list/cameraSources'
+import type { Layout } from '../features/services/live-monitoring/monitoringGridLayout'
+import { positionOf } from '../features/services/live-monitoring/cameraGridOrder'
 
-export type CameraPickerProps = {
+export type CameraSlotSelectionDialogProps = {
   // 카메라를 넣을 전체 칸 번호(0부터)와 지금 그리드·위치의 칸 배치
   slot: number
   layout: Layout
@@ -15,7 +15,7 @@ export type CameraPickerProps = {
 
 // 카메라가 많아 그리드에 없는 카메라도 이 칸으로 바로 가져올 수 있게 고르는 창
 
-export function useCameraPicker({ slot, layout, slots }: CameraPickerProps) {
+export function useCameraSlotSelection({ slot, layout, slots }: CameraSlotSelectionDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')

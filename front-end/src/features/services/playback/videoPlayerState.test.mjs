@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { startState, nextState, canRetry, failureMessage } from './playerState.ts'
+import { startState, nextState, canRetry, failureMessage } from './videoPlayerState.ts'
 
 test('온라인 카메라는 연결 중, 오프라인 카메라는 요청 없이 오프라인으로 시작한다', () => {
   assert.deepEqual(startState('online'), { kind: 'connecting' })

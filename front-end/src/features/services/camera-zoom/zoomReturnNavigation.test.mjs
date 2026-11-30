@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { backTarget, readFrom, readMoved, returnTo } from './returnPath.ts'
+import { backTarget, readFrom, readMoved, returnTo } from './zoomReturnNavigation.ts'
 
 test('state.from은 pathname이 문자열일 때만 읽는다', () => {
   assert.deepEqual(readFrom({ from: { pathname: '/live', search: '?layout=2x2', hash: '', key: 'k' } }),

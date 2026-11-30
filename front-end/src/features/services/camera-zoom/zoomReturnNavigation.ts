@@ -1,5 +1,5 @@
 import { paths } from '../../../router/paths.ts'
-import type { Layout } from '../live-monitoring/layout'
+import type { Layout } from '../live-monitoring/monitoringGridLayout'
 
 export type From = { pathname: string, search: string }
 

@@ -1,5 +1,5 @@
 import type { RegisteredCamera } from '../../../types/api/camera'
-import { cameraServer, requestTimeoutMs, serverPaths } from './connection'
+import { cameraServer, requestTimeoutMs, serverPaths } from './cameraServerConfig'
 
 
 
@@ -16,6 +16,9 @@ export async function api(path: string, init: RequestInit) {
   if (response.status === 204) return null
   if (!response.ok) {
     const body = await response.json().catch(() => null)
+    if (response.status === 401 && path.startsWith(serverPaths.offer)) {
+      window.dispatchEvent(new Event('camera-session-invalid'))
+    }
     throw new ServerError(response.status, body?.message || '서버 요청 실패 (' + response.status + ')')
   }
   return response.json()

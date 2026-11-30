@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrange, moveSlot, neighbor, orderKey, pageCells, positionOf, readLayouts, saveLayout, trim } from './order.ts'
+import { arrange, moveSlot, neighbor, orderKey, pageCells, positionOf, readLayouts, saveLayout, trim } from './cameraGridOrder.ts'
 
 const cam = (id, location = 'A') => ({ cameraId: id, location })
 const ids = slots => slots.map(slot => slot?.cameraId ?? slot)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialDraft, validateDraft, createDemoCameraAddGateway, createUnavailableCameraAddGateway, withRegisteredDemoCameras, readDemoCameras, demoCameraKey } from './cameraAdd.ts'
+import { initialDraft, validateDraft, createDemoCameraAddGateway, createUnavailableCameraAddGateway, withRegisteredDemoCameras, readDemoCameras, demoCameraKey } from './cameraRegistration.ts'
 const draft = { ...initialDraft, name: ' 정문 카메라 ', location: ' 본관 ', host: '192.168.0.20', path: '/stream1', username: 'admin', password: 'private-test-password' }
 const payload = () => validateDraft(draft).payload
 const signal = () => new AbortController().signal

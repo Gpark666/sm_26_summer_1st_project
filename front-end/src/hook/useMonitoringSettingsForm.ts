@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { CameraSource } from '../types/api/camera'
-import { defaults, samePreferences, validLocation, type Preferences } from '../features/services/monitoring-settings/settings'
+import { defaults, samePreferences, validLocation, type Preferences } from '../features/services/monitoring-settings/monitoringPreferences'
 
 export type MonitoringSettingsPageProps = {
   saved: Preferences
@@ -10,7 +10,7 @@ export type MonitoringSettingsPageProps = {
 }
 type Locations = { state: 'loading' | 'error' | 'ready'; names: string[] }
 
-export function useSettingsForm({ saved, source, initialNotice, onSave }: MonitoringSettingsPageProps) {
+export function useMonitoringSettingsForm({ saved, source, initialNotice, onSave }: MonitoringSettingsPageProps) {
   const [draft, setDraft] = useState<Preferences>(() => ({ ...saved }))
   const [feedback, setFeedback] = useState(initialNotice)
   const [attempt, setAttempt] = useState(0)

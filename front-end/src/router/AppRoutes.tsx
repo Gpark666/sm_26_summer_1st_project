@@ -7,7 +7,7 @@ import LiveMonitoringPage from '../app/screen/LiveMonitoringPage'
 import MonitoringSettingsPage from '../app/screen/MonitoringSettingsPage'
 import type { CameraSource } from '../types/api/camera'
 import type { CameraAddGateway } from '../types/api/cameraRegistration'
-import type { Preferences } from '../features/services/monitoring-settings/settings'
+import type { Preferences } from '../features/services/monitoring-settings/monitoringPreferences'
 
 type Props = {
   source: CameraSource

@@ -1,12 +1,12 @@
 import { cameraStatusLabels } from '../features/services/camera-list/cameraStatus'
-import { positionOf } from '../features/services/live-monitoring/order'
-import { useCameraPicker, type CameraPickerProps } from '../hook/useCameraPicker'
+import { positionOf } from '../features/services/live-monitoring/cameraGridOrder'
+import { useCameraSlotSelection, type CameraSlotSelectionDialogProps } from '../hook/useCameraSlotSelection'
 
-export default function CameraPicker(props: CameraPickerProps) {
+export default function CameraSlotSelectionDialog(props: CameraSlotSelectionDialogProps) {
   const { slot, layout, slots, onPick, onClose } = props
   const {
     dialog, search, query, setQuery, close, target, shown
-  } = useCameraPicker(props)
+  } = useCameraSlotSelection(props)
   return <dialog ref={dialog} className="w01-picker" aria-labelledby="w01-picker-title" onClose={onClose}
     onClick={event => { if (event.target === event.currentTarget) close() }}>
     <div className="w01-picker-body">

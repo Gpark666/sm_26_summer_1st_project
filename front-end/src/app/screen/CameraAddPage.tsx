@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import RegisteredPreview from '../../component/RegisteredPreview'
-import CameraDraftPage from './CameraDraftPage'
-import type { CameraAddPageProps } from '../../hook/useCameraDraft'
+import RegisteredCameraVideoPreview from '../../component/RegisteredCameraVideoPreview'
+import CameraRegistrationForm from './CameraRegistrationForm'
+import type { CameraAddPageProps } from '../../hook/useCameraRegistrationForm'
 
 export default function CameraAddPage(props: CameraAddPageProps) {
   const [preview, setPreview] = useState(false)
-  if (preview) return <RegisteredPreview onBack={() => setPreview(false)} />
-  return <CameraDraftPage {...props} onPreview={() => setPreview(true)} />
+  if (preview) return <RegisteredCameraVideoPreview onBack={() => setPreview(false)} />
+  return <CameraRegistrationForm {...props} onPreview={() => setPreview(true)} />
 }

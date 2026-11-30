@@ -1,8 +1,8 @@
-import { useCameraList } from './useCameraList'
-import { failureMessage } from '../features/services/playback/playerState'
+import { useCameraListData } from './useCameraListData'
+import { failureMessage } from '../features/services/playback/videoPlayerState'
 import { useState } from 'react'
 import type { Camera, CameraSource } from '../types/api/camera'
-import { filterCameras } from '../features/services/camera-list/cameraApi'
+import { filterCameras } from '../features/services/camera-list/cameraSources'
 
 export type CameraListPageProps = {
   source: CameraSource
@@ -11,8 +11,8 @@ export type CameraListPageProps = {
 }
 
 
-export function useCameraCatalog({ source }: CameraListPageProps) {
-  const { rows, setRows, updated, loading, error, refresh } = useCameraList(source)
+export function useCameraListPage({ source }: CameraListPageProps) {
+  const { rows, setRows, updated, loading, error, refresh } = useCameraListData(source)
   const [query, setQuery] = useState('')
   const [location, setLocation] = useState('')
   const [status, setStatus] = useState('')

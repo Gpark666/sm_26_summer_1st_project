@@ -1,9 +1,9 @@
 import type { RegisteredCamera } from '../types/api/camera'
-import { defaultUsername, firstFrameTimeoutMs } from '../features/services/camera-list/connection'
+import { defaultUsername, firstFrameTimeoutMs } from '../features/services/camera-list/cameraServerConfig'
 import { useEffect, useRef, useState } from 'react'
-import { listRegisteredCameras, login, receiveVideo } from '../features/services/camera-list/serverVideo'
+import { listRegisteredCameras, login, receiveVideo } from '../features/services/camera-list/cameraServerApi'
 
-export function useRegisteredPreview() {
+export function useRegisteredCameraVideoPreview() {
   const [rows, setRows] = useState<RegisteredCamera[]>([])
   const [id, setId] = useState('')
   const [username, setUsername] = useState(defaultUsername)

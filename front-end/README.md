@@ -2,7 +2,8 @@
 
 ## 기본 실행
 
-1. 백엔드에서 JWT 환경 변수를 설정합니다.
+1. 백엔드에서 MySQL의 `DATABASE_URL`과 초기 계정용 `AUTH_USERNAME`, `AUTH_PASSWORD`
+   환경 변수를 설정합니다. 자세한 내용은 [backend/README.md](../backend/README.md)를 참고하세요.
 2. `backend` 폴더의 상위인 프로젝트 폴더로 이동한 뒤, 백엔드를 모든 네트워크 인터페이스에 바인딩합니다.
 
    ```powershell
@@ -30,7 +31,9 @@
    `http://PC의_내부_IP:5500`
 
 6. 화면의 `백엔드 주소`를 `http://PC의_내부_IP:8000`으로 입력합니다.
-7. 백엔드 환경 변수의 아이디·비밀번호를 입력하고 `로그인 후 카메라 시작`을 누릅니다.
+7. DB에 등록된 아이디·비밀번호를 입력하고 `로그인 후 카메라 시작`을 누릅니다.
+   로그인 세션은 로그아웃할 때까지 유지되며, 30분간 입력이 없으면 화면에 대기 상태가
+   표시됩니다. 이때도 영상과 인증은 계속 유지됩니다.
 
 ## 휴대폰 카메라 테스트: HTTPS 터널 사용
 
@@ -106,5 +109,6 @@ cd C:\Users\hasun\Desktop\2026-2-mutsa\sm_26_summer_1st_project\front-end
 터널 주소는 실행할 때마다 바뀝니다. 휴대폰과 PC가 같은 Wi-Fi일 필요는 없지만,
 백엔드·프론트엔드·터널 창을 모두 켜둔 상태여야 합니다.
 
-이 테스트 페이지는 백엔드의 `/auth/token`과 `/video/offer?camera_type=webrtc`만 사용합니다.
+이 테스트 페이지는 백엔드의 `/auth/token`, `/auth/logout`과
+`/video/offer?camera_type=webrtc`를 사용합니다.
 백엔드가 실행 중인 PC의 방화벽에서 8000번과 5500번 포트의 사설 네트워크 접근도 허용해야 합니다.

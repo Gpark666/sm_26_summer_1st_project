@@ -1,11 +1,16 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
+from backend.db.database import get_db
 from backend.services.auth_services import (
     authenticate_user,
-    create_access_token,
-    get_access_token_expire_seconds,
+    create_session_token,
+    revoke_session_token,
+    verify_session_token,
 )
+from backend.routers.auth_dependencies import bearer_scheme, extract_bearer_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -20,14 +25,25 @@ class TokenResponse(BaseModel):
     message: str = "인증이 완료되었습니다."
     access_token: str
     token_type: str = "bearer"
-    expires_in: int
 
 
 @router.post("/token", response_model=TokenResponse)
-def issue_token(request: LoginRequest) -> TokenResponse:
-    # 서비스에서 로그인 정보를 확인하고, 실패하면 공통 예외 응답을 반환합니다.
-    subject = authenticate_user(request.username, request.password)
+def issue_token(
+    request: LoginRequest,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    user = authenticate_user(db, request.username, request.password)
     return TokenResponse(
-        access_token=create_access_token(subject),
-        expires_in=get_access_token_expire_seconds(),
+        access_token=create_session_token(db, user),
     )
+
+
+@router.post("/logout")
+def logout(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> dict[str, int | str]:
+    token = extract_bearer_token(credentials)
+    verify_session_token(db, token)
+    revoke_session_token(db, token)
+    return {"status": 200, "message": "로그아웃되었습니다."}

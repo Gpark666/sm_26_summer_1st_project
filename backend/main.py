@@ -1,8 +1,11 @@
+from contextlib import asynccontextmanager
 import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.db.database import create_db_session, initialize_database
+from backend.services.auth_services import initialize_bootstrap_user
 from backend.units.error_handler import register_exception_handlers
 from backend.routers.auth_router import router as auth_router
 from backend.routers.video_router import router as video_router
@@ -13,7 +16,16 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
 )
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    initialize_database()
+    with create_db_session() as db:
+        initialize_bootstrap_user(db)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 register_exception_handlers(app)
 

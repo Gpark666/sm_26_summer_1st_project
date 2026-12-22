@@ -102,7 +102,7 @@
     <main>
       <h1>휴대폰 WebRTC 카메라 테스트</h1>
       <p class="hint">
-        백엔드에서 발급한 JWT로 인증한 뒤 휴대폰 카메라 영상을 WebRTC로 전송하고,
+        백엔드에서 발급한 로그인 세션 토큰으로 인증한 뒤 휴대폰 카메라 영상을 WebRTC로 전송하고,
         백엔드가 되돌려 보내는 영상을 확인합니다.
       </p>
 
@@ -117,7 +117,9 @@
         <input id="password" type="password" autocomplete="current-password" />
 
         <button id="startButton">로그인 후 카메라 시작</button>
+        <button id="logoutButton" class="secondary" disabled>로그아웃</button>
         <button id="stopButton" class="secondary" disabled>연결 중지</button>
+        <p id="sessionStatus">미로그인</p>
       </section>
 
       <section class="panel videos">
@@ -142,11 +144,16 @@
       const usernameInput = document.querySelector("#username");
       const passwordInput = document.querySelector("#password");
       const startButton = document.querySelector("#startButton");
+      const logoutButton = document.querySelector("#logoutButton");
       const stopButton = document.querySelector("#stopButton");
       const localVideo = document.querySelector("#localVideo");
       const remoteVideo = document.querySelector("#remoteVideo");
       const statusElement = document.querySelector("#status");
+      const sessionStatusElement = document.querySelector("#sessionStatus");
 
+      const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+      let token = null;
+      let idleTimeout = null;
       let peerConnection = null;
       let localStream = null;
 
@@ -156,6 +163,22 @@
 
       function getApiBaseUrl() {
         return apiBaseUrlInput.value.trim().replace(/\/+$/, "");
+      }
+
+      function markSessionActive() {
+        if (!token) {
+          return;
+        }
+        window.clearTimeout(idleTimeout);
+        sessionStatusElement.textContent = "로그인됨 (사용 중)";
+        idleTimeout = window.setTimeout(() => {
+          sessionStatusElement.textContent =
+            "대기 상태 (인증 및 모니터링 유지)";
+        }, IDLE_TIMEOUT_MS);
+      }
+
+      function recordUserActivity() {
+        markSessionActive();
       }
 
       async function readError(response) {
@@ -168,6 +191,9 @@
       }
 
       async function login() {
+        if (token) {
+          return token;
+        }
         const response = await fetch(`${getApiBaseUrl()}/auth/token`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -182,7 +208,36 @@
         }
 
         const body = await response.json();
-        return body.access_token;
+        token = body.access_token;
+        logoutButton.disabled = false;
+        markSessionActive();
+        return token;
+      }
+
+      async function logout() {
+        if (!token) {
+          return;
+        }
+
+        logoutButton.disabled = true;
+        await stopCamera();
+        try {
+          const response = await fetch(`${getApiBaseUrl()}/auth/logout`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!response.ok) {
+            throw new Error(`로그아웃 실패: ${await readError(response)}`);
+          }
+
+          token = null;
+          window.clearTimeout(idleTimeout);
+          sessionStatusElement.textContent = "로그아웃됨";
+        } catch (error) {
+          logoutButton.disabled = false;
+          sessionStatusElement.textContent =
+            error instanceof Error ? error.message : "로그아웃에 실패했습니다.";
+        }
       }
 
       async function startCamera() {
@@ -190,7 +245,7 @@
         setStatus("로그인 중...");
 
         try {
-          const token = await login();
+          const accessToken = await login();
           setStatus("카메라 권한을 요청하는 중...");
           if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
             throw new Error(
@@ -229,7 +284,7 @@
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
+                Authorization: `Bearer ${accessToken}`,
               },
               body: JSON.stringify({
                 sdp: peerConnection.localDescription.sdp,
@@ -275,10 +330,14 @@
       }
 
       startButton.addEventListener("click", startCamera);
+      logoutButton.addEventListener("click", logout);
       stopButton.addEventListener("click", async () => {
         await stopCamera();
         setStatus("연결이 중지되었습니다.");
       });
+      for (const eventName of ["pointerdown", "keydown", "mousemove"]) {
+        document.addEventListener(eventName, recordUserActivity, { passive: true });
+      }
     </script>
   </body>
 </html>

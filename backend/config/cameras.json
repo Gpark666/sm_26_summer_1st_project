@@ -1,0 +1,22 @@
+{
+  "cameras": [
+    {
+      "id": "f4082ff2-961c-4301-9ac7-a7d55456f9ae",
+      "name": "local-camera-0",
+      "type": "local",
+      "location": null,
+      "camera_index": 0,
+      "camera_url": null,
+      "status": "on"
+    },
+    {
+      "id": "77334ab2-db88-43c3-96e0-6c17da9d4320",
+      "name": "local-camera-1",
+      "type": "local",
+      "location": null,
+      "camera_index": 1,
+      "camera_url": null,
+      "status": "off"
+    }
+  ]
+}

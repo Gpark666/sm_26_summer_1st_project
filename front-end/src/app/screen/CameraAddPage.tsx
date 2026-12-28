@@ -3,8 +3,8 @@ import RegisteredCameraVideoPreview from '../../component/RegisteredCameraVideoP
 import CameraRegistrationForm from './CameraRegistrationForm'
 import type { CameraAddPageProps } from '../../hook/useCameraRegistrationForm'
 
-export default function CameraAddPage(props: CameraAddPageProps) {
+export default function CameraAddPage(props: CameraAddPageProps & { token?: string }) {
   const [preview, setPreview] = useState(false)
-  if (preview) return <RegisteredCameraVideoPreview onBack={() => setPreview(false)} />
+  if (preview) return <RegisteredCameraVideoPreview token={props.token} onBack={() => setPreview(false)} />
   return <CameraRegistrationForm {...props} onPreview={() => setPreview(true)} />
 }

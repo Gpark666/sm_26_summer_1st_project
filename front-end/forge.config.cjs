@@ -1,6 +1,8 @@
 module.exports = {
   packagerConfig: {
     asar: true,
+    extraResource: [require('node:path').join(__dirname, 'build/backend/cctv-backend')],
+    ignore: [/^\/build($|\/)/, /^\/out($|\/)/],
   },
   makers: [
     {

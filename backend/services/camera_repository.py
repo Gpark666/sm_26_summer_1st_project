@@ -31,6 +31,7 @@
 
 from __future__ import annotations
 
+import os
 import json
 import logging
 from dataclasses import asdict, dataclass
@@ -43,7 +44,7 @@ import cv2
 logger = logging.getLogger(__name__)
 
 # 카메라 정보를 저장할 JSON 파일 경로 (backend/config/cameras.json)
-CAMERA_FILE_PATH = Path(__file__).resolve().parents[1] / "config" / "cameras.json"
+CAMERA_FILE_PATH = Path(os.environ["CCTV_CAMERA_FILE"]) if os.environ.get("CCTV_CAMERA_FILE") else Path(__file__).resolve().parents[1] / "config" / "cameras.json"
 
 # 카메라 종류 : local(로컬 웹캠/USB) | network(RTSP/HTTP) | webrtc(휴대폰/브라우저)
 CameraType = Literal["local", "network", "webrtc"]

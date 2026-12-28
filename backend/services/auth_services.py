@@ -1,4 +1,8 @@
 import os
+import sqlite3
+import time
+from contextlib import closing
+from pathlib import Path
 import secrets
 import logging
 from datetime import datetime, timedelta, timezone
@@ -48,10 +52,10 @@ def authenticate_user(username: str, password: str) -> str:
         raise RuntimeError("AUTH_USERNAME과 AUTH_PASSWORD 환경 변수가 필요합니다.")
 
     if not (
-        secrets.compare_digest(username, expected_username)
-        and secrets.compare_digest(password, expected_password)
+        secrets.compare_digest(username.encode(), expected_username.encode())
+        and secrets.compare_digest(password.encode(), expected_password.encode())
     ):
-        logger.warning("로그인 실패: username=%s, 사유=자격 증명 불일치", username)
+        logger.warning("로그인 실패")
         raise InvalidCredentialsException()
 
     logger.info("로그인 성공: username=%s", username)
@@ -68,6 +72,7 @@ def create_access_token(subject: str) -> str:
     expires_at = now + timedelta(minutes=_get_expire_minutes())
     payload = {
         "sub": subject,
+        "jti": secrets.token_hex(16),
         "iat": now,
         "exp": expires_at,
     }
@@ -76,12 +81,21 @@ def create_access_token(subject: str) -> str:
     return token
 
 
-def verify_access_token(token: str) -> str:
+def _session_db():
+    directory = Path(os.environ["CCTV_CAMERA_FILE"]).parent if os.getenv("CCTV_CAMERA_FILE") else Path.home() / ".cctv"
+    directory.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(directory / "sessions.sqlite3")
+    db.execute("CREATE TABLE IF NOT EXISTS revoked (id TEXT PRIMARY KEY, expires INTEGER)")
+    return db
+
+
+def _claims(token: str) -> dict:
     try:
         payload = jwt.decode(
             token,
             _get_jwt_secret(),
             algorithms=[JWT_ALGORITHM],
+            options={"require": ["sub", "exp", "jti"]},
         )
     except jwt.ExpiredSignatureError as exc:
         logger.warning("토큰 만료: %s", exc)
@@ -96,4 +110,19 @@ def verify_access_token(token: str) -> str:
         raise InvalidTokenException()
 
     logger.info("토큰 검증 성공: username=%s", subject)
-    return subject
+    return payload
+
+
+def verify_access_token(token: str) -> str:
+    payload = _claims(token)
+    with closing(_session_db()) as db:
+        if db.execute("SELECT 1 FROM revoked WHERE id=?", (payload["jti"],)).fetchone():
+            raise InvalidTokenException()
+    return payload["sub"]
+
+
+def revoke_access_token(token: str) -> None:
+    payload = _claims(token)
+    with closing(_session_db()) as db, db:
+        db.execute("DELETE FROM revoked WHERE expires <= ?", (int(time.time()),))
+        db.execute("INSERT OR IGNORE INTO revoked VALUES (?, ?)", (payload["jti"], payload["exp"]))

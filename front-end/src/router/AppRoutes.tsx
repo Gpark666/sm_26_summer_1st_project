@@ -29,7 +29,7 @@ export default function AppRoutes({ source, cameraAddGateway, preferences, apply
       <Route path={paths.cameras} element={<CameraListPage source={source}
         onOpenLive={camera => navigate(cameraPath(camera.cameraId))}
         onAddCamera={() => navigate(paths.addCamera)} />} />
-      <Route path={paths.addCamera} element={<CameraAddPage gateway={cameraAddGateway}
+      <Route path={paths.addCamera} element={<CameraAddPage token={source.token} gateway={cameraAddGateway}
         onCancel={() => navigate(paths.cameras)} onSaved={() => navigate(paths.cameras)} />} />
       <Route path={paths.settings} element={<MonitoringSettingsPage saved={preferences.value} source={source}
         initialNotice={preferences.notice} onSave={applySettings} />} />

@@ -1,4 +1,6 @@
-import { requestTimeoutMs, sessionCheckIntervalMs, serverPaths } from '../features/services/camera-list/cameraServerConfig'
+import { useNavigate } from 'react-router'
+import { paths } from '../router/paths'
+import { cameraServer, requestTimeoutMs, sessionCheckIntervalMs, serverPaths } from '../features/services/camera-list/cameraServerConfig'
 import { serverSource } from '../features/services/camera-list/registeredCameraSource'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { CameraSource } from '../types/api/camera'
@@ -10,15 +12,23 @@ type Phase = 'checking' | 'login' | 'ready' | 'error'
 export type CameraServerConnectionProps = { change: (source: CameraSource) => void }
 
 export function useCameraServerConnection({ change }: CameraServerConnectionProps) {
+  const navigate = useNavigate()
+  const idKey = 'login.id.' + (window.cameraSession?.local ? 'desktop' : cameraServer)
+  const [savedId, setSavedId] = useState(() => localStorage.getItem(idKey) || '')
+  const [connected, setConnected] = useState(false)
+  const [setup, setSetup] = useState(false)
   const [phase, setPhase] = useState<Phase>('checking')
   const [message, setMessage] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
+  const controllerRef = useRef<AbortController | null>(null)
   const memory = useRef<string | null>(null)
   const submission = useRef<AbortController | null>(null)
   useEffect(() => () => submission.current?.abort(), [])
   useEffect(() => {
     const invalidate = () => {
+      if (!memory.current) return
+      controllerRef.current?.abort()
       memory.current = null
       change(disconnectedSource)
       void window.cameraSession?.clear().then(() => {
@@ -39,20 +49,25 @@ export function useCameraServerConnection({ change }: CameraServerConnectionProp
 
   useEffect(() => {
     const controller = new AbortController()
+    controllerRef.current = controller
     let timer: number
     let activeToken: string | null = null
     async function check() {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(requestTimeoutMs)])
       try {
-        const token = memory.current ?? await window.cameraSession?.read()
+        const token = await window.cameraSession?.read() ?? memory.current
         signal.throwIfAborted()
-        await api(serverPaths.health, { signal })
+        setConnected(Boolean(token))
+        if (!token) {
+          const needsSetup = await window.cameraSession?.needsSetup()
+          await api(serverPaths.health, { signal })
+          signal.throwIfAborted()
+          setSetup(Boolean(needsSetup))
+          setPhase('login')
+          return
+        }
+        await api(serverPaths.session, { headers: { Authorization: 'Bearer ' + token }, signal })
         signal.throwIfAborted()
-        if (!token) { setPhase('login'); return }
-        let expires = 0
-        try { expires = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp }
-        catch { expires = 0 }
-        if (!Number.isFinite(expires) || expires * 1000 <= Date.now()) throw new ServerError(401, '인증 만료')
         memory.current = token
         if (activeToken !== token) {
           activeToken = token
@@ -94,7 +109,7 @@ export function useCameraServerConnection({ change }: CameraServerConnectionProp
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submission.current) return
+    if (busy || submission.current) return
     const data = new FormData(event.currentTarget)
     const controller = new AbortController()
     submission.current = controller
@@ -102,10 +117,25 @@ export function useCameraServerConnection({ change }: CameraServerConnectionProp
     setBusy(true)
     setMessage('')
     try {
-      const token = await login(String(data.get('username')), String(data.get('password')), signal)
+      const username = String(data.get('username')).trim()
+      const password = String(data.get('password'))
+      if (setup && (password !== data.get('confirm') || !password.trim())) {
+        setMessage('비밀번호와 확인 입력을 다시 확인해 주세요.')
+        return
+      }
+      const token = window.cameraSession?.local
+        ? await window.cameraSession.login(username, password, setup)
+        : await login(username, password, signal)
+      if (!token) throw new ServerError(401, '인증 실패')
       signal.throwIfAborted()
       if (window.location.protocol === 'file:' && !window.cameraSession) throw new Error('보안 저장소를 열 수 없습니다.')
-      await window.cameraSession?.write(token)
+      const saved = data.has('saveId') ? username : ''
+      if (saved) localStorage.setItem(idKey, saved)
+      else localStorage.removeItem(idKey)
+      setSavedId(saved)
+      await window.cameraSession?.write(token, data.has('automatic'))
+      setSetup(false)
+      navigate(paths.live, { replace: true })
       controller.signal.throwIfAborted()
       memory.current = token
       retry()
@@ -124,20 +154,24 @@ export function useCameraServerConnection({ change }: CameraServerConnectionProp
     }
   }
   async function logout() {
+    controllerRef.current?.abort()
+    const token = memory.current
+    memory.current = null
+    change(disconnectedSource)
+    setPhase('login')
+    setConnected(false)
     setBusy(true)
-    try {
-      await window.cameraSession?.clear()
-      memory.current = null
-      change(disconnectedSource)
-      retry()
-    } catch {
-      setMessage('보안 저장소에서 인증 정보를 지울 수 없습니다.')
-    } finally {
-      setBusy(false)
-    }
+    setMessage('')
+    const [local, remote] = await Promise.allSettled([
+      window.cameraSession?.clear(),
+      token && api(serverPaths.logout, { method: 'POST', headers: { Authorization: 'Bearer ' + token },
+        signal: AbortSignal.timeout(requestTimeoutMs) }),
+    ])
+    if (local.status === 'rejected') setMessage('저장된 자동 로그인 정보를 삭제하지 못했습니다.')
+    else if (remote.status === 'rejected' && remote.reason?.status !== 401)
+      setMessage('이 PC에서 로그아웃했습니다. 서버의 토큰 폐기는 확인하지 못했습니다.')
+    setBusy(false)
   }
 
-  return {
-    phase, message, busy, retry, submit, logout
-  }
+  return { phase, message, busy, retry, submit, logout, setup, savedId, connected }
 }

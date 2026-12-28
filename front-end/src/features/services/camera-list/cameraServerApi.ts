@@ -16,7 +16,7 @@ export async function api(path: string, init: RequestInit) {
   if (response.status === 204) return null
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    if (response.status === 401 && path.startsWith(serverPaths.offer)) {
+    if (response.status === 401 && !init.signal?.aborted && path.startsWith('/video/')) {
       window.dispatchEvent(new Event('camera-session-invalid'))
     }
     throw new ServerError(response.status, body?.message || '서버 요청 실패 (' + response.status + ')')
@@ -24,8 +24,8 @@ export async function api(path: string, init: RequestInit) {
   return response.json()
 }
 
-export async function listRegisteredCameras(signal: AbortSignal): Promise<RegisteredCamera[]> {
-  const body = await api(serverPaths.cameras, { signal: AbortSignal.any([signal, AbortSignal.timeout(requestTimeoutMs)]) })
+export async function listRegisteredCameras(signal: AbortSignal, token: string): Promise<RegisteredCamera[]> {
+  const body = await api(serverPaths.cameras, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.any([signal, AbortSignal.timeout(requestTimeoutMs)]) })
   if (!Array.isArray(body?.cameras) || !body.cameras.every((row: RegisteredCamera) =>
     row && typeof row.id === 'string' && typeof row.name === 'string')) {
     throw new Error('카메라 목록 형식을 확인하세요.')

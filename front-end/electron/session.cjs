@@ -2,7 +2,7 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
-function registerSessionStore({ app, ipcMain, safeStorage }, entry, filename = 'camera-session.bin') {
+function registerSessionStore({ app, ipcMain, safeStorage }, entry, filename = 'camera-session.bin', backend) {
   const file = path.join(app.getPath('userData'), filename)
   const trusted = pathToFileURL(entry).href
   let pending = Promise.resolve()
@@ -17,21 +17,36 @@ function registerSessionStore({ app, ipcMain, safeStorage }, entry, filename = '
       return result
     })
   }
+  let active = null
+  handle('camera-session:setup', () => backend?.needsSetup() ?? false)
+  handle('camera-session:login', (username, password, setup) => backend.login(username, password, setup))
   handle('camera-session:read', async () => {
+    if (active) return active
+    if (backend?.needsSetup()) return null
     let encrypted
     try { encrypted = await fs.readFile(file) }
     catch (err) { if (err.code === 'ENOENT') return null; throw err }
     if (!safeStorage.isEncryptionAvailable()) throw new Error('보안 저장소를 사용할 수 없습니다.')
-    try { return safeStorage.decryptString(encrypted) }
+    try { active = safeStorage.decryptString(encrypted); return active }
     catch { return null }
   })
-  handle('camera-session:write', async token => {
+  handle('camera-session:write', async (token, remember) => {
     if (typeof token !== 'string' || !token || token.length > 16384 || !safeStorage.isEncryptionAvailable())
       throw new Error('보안 저장소에 인증 정보를 저장할 수 없습니다.')
+    if (!remember) {
+      await fs.rm(file, { force: true })
+      active = token
+      return
+    }
     await fs.writeFile(file + '.tmp', safeStorage.encryptString(token), { mode: 0o600 })
     await fs.rename(file + '.tmp', file)
+    active = token
   })
-  handle('camera-session:clear', () => fs.rm(file, { force: true }))
+  handle('camera-session:clear', () => {
+    active = null
+    return fs.rm(file, { force: true })
+  })
+  return () => active
 }
 
 module.exports = { registerSessionStore }

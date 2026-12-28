@@ -5,6 +5,9 @@ if (serverArgument) contextBridge.exposeInMainWorld('cameraServerOrigin', server
 
 contextBridge.exposeInMainWorld('cameraSession', {
   read: () => ipcRenderer.invoke('camera-session:read'),
-  write: token => ipcRenderer.invoke('camera-session:write', token),
+  local: process.argv.includes('--local-admin'),
+  needsSetup: () => ipcRenderer.invoke('camera-session:setup'),
+  login: (username, password, setup) => ipcRenderer.invoke('camera-session:login', username, password, setup),
+  write: (token, remember) => ipcRenderer.invoke('camera-session:write', token, remember),
   clear: () => ipcRenderer.invoke('camera-session:clear'),
 })

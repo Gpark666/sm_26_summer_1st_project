@@ -2,7 +2,7 @@ import logging
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from backend.routers.auth_router import current_user
 from pydantic import BaseModel, Field
 from aiortc import RTCSessionDescription
 
@@ -18,14 +18,11 @@ from backend.services.video_services import video_service
 from backend.units.error_handler import (
     CameraNotFoundException,
     InvalidCameraRequestException,
-    InvalidTokenException,
 )
-from backend.services.auth_services import verify_access_token
 
 
 # 라우터 등록 및 태그 지정
-router = APIRouter(prefix="/video", tags=["video"])
-bearer_scheme = HTTPBearer(auto_error=False)
+router = APIRouter(prefix="/video", tags=["video"], dependencies=[Depends(current_user)])
 logger = logging.getLogger(__name__)
 
 
@@ -104,7 +101,7 @@ async def scan_cameras():
 @router.post("/offer", response_model=WebRTCAnswer)
 async def create_video_answer(
     offer: WebRTCOffer,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    username: str = Depends(current_user),
     camera_id: str | None = Query(
         default=None,
         description="등록된 카메라 ID (서버 USB/네트워크 카메라)",
@@ -114,13 +111,6 @@ async def create_video_answer(
         description="휴대폰/브라우저 카메라인 경우 webrtc",
     ),
 ) -> WebRTCAnswer:
-    # 영상 연결 전에 Bearer 토큰을 확인하여 인증된 사용자만 연결을 만들 수 있게 합니다.
-    if credentials is None or credentials.scheme.lower() != "bearer":
-        logger.warning("영상 연결 거부: Bearer 인증 정보 없음")
-        raise InvalidTokenException()
-
-    username = verify_access_token(credentials.credentials)
-
     # 요청 종류(서버 카메라 / 브라우저 카메라)에 맞는 카메라 정보를 확정합니다.
     camera = resolve_camera(camera_id, camera_type)
 

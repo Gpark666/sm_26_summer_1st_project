@@ -1,8 +1,10 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from backend.units.error_handler import InvalidTokenException
 from pydantic import BaseModel, Field
 
 from backend.services.auth_services import (
-    authenticate_user,
+    authenticate_user, verify_access_token, revoke_access_token,
     create_access_token,
     get_access_token_expire_seconds,
 )
@@ -31,3 +33,23 @@ def issue_token(request: LoginRequest) -> TokenResponse:
         access_token=create_access_token(subject),
         expires_in=get_access_token_expire_seconds(),
     )
+
+
+def bearer_token(credentials: HTTPAuthorizationCredentials | None = Depends(HTTPBearer(auto_error=False))) -> str:
+    if not credentials:
+        raise InvalidTokenException()
+    return credentials.credentials
+
+
+def current_user(token: str = Depends(bearer_token)) -> str:
+    return verify_access_token(token)
+
+
+@router.get("/session")
+def session(username: str = Depends(current_user)):
+    return {"username": username}
+
+
+@router.post("/logout", status_code=204)
+def logout(token: str = Depends(bearer_token)):
+    revoke_access_token(token)

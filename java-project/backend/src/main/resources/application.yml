@@ -1,0 +1,71 @@
+# ==========================================
+# Open Toilet Finder - Spring Boot 기본 설정
+# ==========================================
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: open-toilet-backend
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
+
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
+
+  # MySQL 데이터베이스 연결 설정 (보안을 위해 환경 변수로 주입하거나 local 프로필 사용)
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/open_toilet_devtest?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: open-toilet-hikari
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 10000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      keepalive-time: 120000
+
+  # JPA / Hibernate 설정
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # 스키마 변경은 수동 마이그레이션으로 적용
+    show-sql: true     # 콘솔에 실행되는 SQL 쿼리문 출력
+    properties:
+      hibernate:
+        format_sql: true # SQL 쿼리를 읽기 쉽게 포맷팅
+        default_batch_fetch_size: 100 # N+1 문제 완화용 일괄 페치 크기
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
+      access-token-minutes: ${JWT_ACCESS_TOKEN_MINUTES:15}
+      refresh-token-days: ${JWT_REFRESH_TOKEN_DAYS:14}
+  seeder:
+    initial-data:
+      enabled: false
+  public-restroom:
+    sync-on-start: false
+    daily-sync:
+      enabled: false
+  images:
+    storage-dir: ${TOILET_IMAGE_STORAGE_DIR:${user.home}/.open-toilet-finder/images}
+
+naver:
+  geocoding:
+    max-address-distance-meters: ${NAVER_GEOCODING_MAX_ADDRESS_DISTANCE_METERS:75}
+
+# 로깅 레벨 설정
+logging:
+  level:
+    com.opentoilet: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+

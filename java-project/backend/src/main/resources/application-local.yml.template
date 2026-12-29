@@ -1,0 +1,18 @@
+# 로컬 개발용 설정입니다. application-local.yml로 복사하고 환경 변수를 설정하세요.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/open_toilet_devtest?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+server:
+  address: 127.0.0.1
+
+app:
+  seeder:
+    initial-data:
+      enabled: false
+  public-restroom:
+    sync-on-start: false
+    daily-sync:
+      enabled: false

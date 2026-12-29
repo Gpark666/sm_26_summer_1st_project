@@ -1,0 +1,6 @@
+{
+  "adminUsername": "admin",
+  "minPasswordLength": 12,
+  "maxPasswordLength": 256,
+  "requestTimeoutMs": 8000
+}

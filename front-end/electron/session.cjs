@@ -18,6 +18,7 @@ function registerSessionStore({ app, ipcMain, safeStorage }, entry, filename = '
     })
   }
   let active = null
+  let temporary = false
   handle('camera-session:setup', () => backend?.needsSetup() ?? false)
   handle('camera-session:login', (username, password, setup) => backend.login(username, password, setup))
   handle('camera-session:read', async () => {
@@ -36,17 +37,31 @@ function registerSessionStore({ app, ipcMain, safeStorage }, entry, filename = '
     if (!remember) {
       await fs.rm(file, { force: true })
       active = token
+      temporary = true
       return
     }
     await fs.writeFile(file + '.tmp', safeStorage.encryptString(token), { mode: 0o600 })
     await fs.rename(file + '.tmp', file)
     active = token
+    temporary = false
   })
   handle('camera-session:clear', () => {
     active = null
+    temporary = false
     return fs.rm(file, { force: true })
   })
-  return () => active
+  return {
+    currentToken: () => active,
+    async close(origin) {
+      await pending
+      if (!temporary || !active) return
+      // Database sessions have no automatic expiry. End memory-only sessions on normal exit.
+      await fetch(origin + '/auth/logout', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + active },
+        redirect: 'error', signal: AbortSignal.timeout(3000),
+      }).catch(() => {})
+    },
+  }
 }
 
 module.exports = { registerSessionStore }

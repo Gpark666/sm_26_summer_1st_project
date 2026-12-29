@@ -1,9 +1,9 @@
-import CameraTextField from '../../component/CameraTextField'
-import type { CameraDraft, DemoScenario } from '../../types/api/cameraRegistration'
-import CameraFormField from '../../component/CameraFormField'
-import cameraIcon from '../../assets/icons/camera.svg'
-import '../../styles/camera-add.css'
-import { useCameraRegistrationForm, type CameraRegistrationFormProps } from '../../hook/useCameraRegistrationForm'
+import CameraTextField from './CameraTextField'
+import type { CameraDraft, DemoScenario } from '../types/api/cameraRegistration'
+import CameraFormField from './CameraFormField'
+import cameraIcon from '../assets/icons/camera.svg'
+import '../styles/camera-add.css'
+import { useCameraRegistrationForm, type CameraRegistrationFormProps } from '../hook/useCameraRegistrationForm'
 
 export default function CameraRegistrationForm(props: CameraRegistrationFormProps) {
   const { gateway, onPreview } = props

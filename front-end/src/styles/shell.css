@@ -21,8 +21,4 @@
 @media(max-width:900px) { .w03-shell {grid-template-columns:minmax(0,1fr) 150px;} }
 @media(max-width:680px) { .w03-shell,.w03-shell.collapsed {display:block;} .w03-side {display:none;} }
 
-.server-access { padding: 6px 16px; background: var(--surface); }
-.server-access button { background:#202530; color:inherit; border:1px solid #455062; border-radius:5px; padding:6px 12px; cursor:pointer; }
-.server-access button:hover { background:#303b50; }
-
 .shell-content { min-width: 0; }

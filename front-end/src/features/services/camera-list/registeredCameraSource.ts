@@ -1,5 +1,5 @@
 import type { CameraSource } from '../../../types/api/camera'
-import { listRegisteredCameras } from './cameraServerApi'
+import { listRegisteredCameras } from './registeredCameraApi'
 
 export function serverSource(token: string): CameraSource {
   return {

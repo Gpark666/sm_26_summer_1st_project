@@ -1,9 +1,10 @@
-import type { useCameraServerConnection } from '../../hook/useCameraServerConnection'
-import { defaultUsername } from '../../features/services/camera-list/cameraServerConfig'
+import LoginForm from '../../component/LoginForm'
+import type { useLoginSession } from '../../hook/useLoginSession'
 import '../../styles/login.css'
 
-export default function LoginPage({ phase, setup, savedId, busy, submit, message, retry, connected, logout }:
-  ReturnType<typeof useCameraServerConnection>) {
+type Props = Omit<ReturnType<typeof useLoginSession>, 'source'>
+
+export default function LoginPage({ phase, setup, savedId, busy, submit, message, retry, connected, logout }: Props) {
   return <main className="login-page">
     <section aria-labelledby="login-title">
       <div className="login-brand">
@@ -14,21 +15,7 @@ export default function LoginPage({ phase, setup, savedId, busy, submit, message
       </div>
       <h1 id="login-title">{setup ? '관리자 계정 설정' : '로그인'}</h1>
       {phase === 'checking' && <p role="status">서버 연결 확인 중…</p>}
-      {phase === 'login' && <form onSubmit={submit}>
-        {setup && <p>이 PC에서 사용할 관리자 비밀번호를 12자 이상으로 설정하세요.</p>}
-        <label>아이디<input name="username" required readOnly={setup} defaultValue={setup ? defaultUsername : savedId}
-          autoComplete="username" autoFocus={!setup && !savedId} /></label>
-        <label>비밀번호<input type="password" name="password" required minLength={setup ? 12 : 1}
-          maxLength={window.cameraSession?.local ? 256 : undefined} autoFocus={setup || !!savedId}
-          autoComplete={setup ? 'new-password' : 'current-password'} /></label>
-        {setup && <label>비밀번호 확인<input type="password" name="confirm" required autoComplete="new-password" /></label>}
-        <div className="login-options">
-          <label><input type="checkbox" name="saveId" defaultChecked={!!savedId} />아이디 저장</label>
-          {window.cameraSession && <label><input type="checkbox" name="automatic" />자동 로그인</label>}
-        </div>
-        {window.cameraSession && <p>자동 로그인은 인증이 만료되거나 로그아웃할 때까지 유지됩니다.</p>}
-        <button disabled={busy}>{busy ? '처리 중…' : setup ? '설정하고 로그인' : '로그인'}</button>
-      </form>}
+      {phase === 'login' && <LoginForm setup={setup} savedId={savedId} busy={busy} submit={submit} />}
       {message && <p role="alert">{message}</p>}
       {phase === 'error' && <><button onClick={retry}>재시도</button>
         {connected && <button onClick={logout}>로그아웃</button>}</>}

@@ -3,6 +3,7 @@ const { app, BrowserWindow, safeStorage, dialog, Menu, shell } = electron
 const { startLocalBackend } = require('./local-backend.cjs')
 let localBackend
 let quitting = false
+let closeSession
 const { registerSessionStore } = require('./session.cjs')
 const path = require('node:path')
 const { createHash } = require('node:crypto')
@@ -23,7 +24,9 @@ if (require('electron-squirrel-startup')) {
     }
     const sessionFile = localBackend ? "desktop-admin-session.bin" : server.origin === localServer ? 'camera-session.bin'
       : 'camera-session-' + createHash('sha256').update(server.origin).digest('hex') + '.bin'
-    const currentToken = registerSessionStore(electron, entry, sessionFile, localBackend)
+    const session = registerSessionStore(electron, entry, sessionFile, localBackend)
+    const { currentToken } = session
+    closeSession = () => session.close(server.origin)
     const window = new BrowserWindow({
       width: 1440,
       height: 900,
@@ -56,10 +59,10 @@ if (require('electron-squirrel-startup')) {
   }).catch(error => { dialog.showErrorBox('CCTV 실행 오류', error.message); app.quit() })
 
   app.on('before-quit', event => {
-    if (localBackend && !quitting) {
+    if ((localBackend || closeSession) && !quitting) {
       event.preventDefault()
       quitting = true
-      void localBackend.stop().finally(() => app.quit())
+      void Promise.resolve(closeSession?.()).finally(() => localBackend?.stop()).finally(() => app.quit())
     }
   })
 

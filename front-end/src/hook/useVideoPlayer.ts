@@ -1,9 +1,9 @@
-import { firstFrameTimeoutMs } from '../features/services/camera-list/cameraServerConfig'
+import { firstFrameTimeoutMs } from '../features/services/server/cameraServerConfig'
 import { formatTime } from '../features/services/playback/formatPlaybackTime'
 import { useEffect, useEffectEvent, useReducer, useRef, useState, type ReactNode } from 'react'
 import type { Camera, CameraSource } from '../types/api/camera'
 import { failureMessage, nextState, startState } from '../features/services/playback/videoPlayerState'
-import { receiveVideo } from '../features/services/camera-list/cameraServerApi'
+import { receiveVideo } from '../features/services/live-monitoring/receiveCameraVideo'
 
 export type VideoPlayerProps = {
   camera: Camera

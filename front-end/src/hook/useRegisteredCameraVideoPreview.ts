@@ -1,13 +1,16 @@
 import type { RegisteredCamera } from '../types/api/camera'
-import { defaultUsername, firstFrameTimeoutMs } from '../features/services/camera-list/cameraServerConfig'
+import { firstFrameTimeoutMs } from '../features/services/server/cameraServerConfig'
+import { adminUsername } from '../features/services/authentication/loginSettings'
+import { login } from '../features/services/authentication/sessionApi'
+import { receiveVideo } from '../features/services/live-monitoring/receiveCameraVideo'
 import { useEffect, useRef, useState } from 'react'
-import { listRegisteredCameras, login, receiveVideo } from '../features/services/camera-list/cameraServerApi'
+import { listRegisteredCameras } from '../features/services/camera-list/registeredCameraApi'
 
 export function useRegisteredCameraVideoPreview(accessToken?: string) {
   const [token, setToken] = useState(accessToken)
   const [rows, setRows] = useState<RegisteredCamera[]>([])
   const [id, setId] = useState('')
-  const [username, setUsername] = useState(defaultUsername)
+  const [username, setUsername] = useState(adminUsername)
   const [password, setPassword] = useState('')
   const [status, setStatus] = useState(token ? '카메라 목록을 불러오는 중입니다.' : '로그인하여 카메라 목록을 불러오세요.')
   const [active, setActive] = useState(false)

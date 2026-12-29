@@ -2,11 +2,11 @@ import logging
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
-from backend.routers.auth_router import current_user
 from pydantic import BaseModel, Field
 from aiortc import RTCSessionDescription
 
 # 카메라 정보/저장소는 JSON 파일 기반 저장소(camera_repository)를 사용합니다.
+from backend.routers.auth_dependencies import get_current_user
 from backend.services.camera_repository import (
     Camera,
     CameraType,
@@ -15,14 +15,11 @@ from backend.services.camera_repository import (
 )
 # 실제 카메라 소스 생성과 WebRTC 협상은 video_service 가 담당합니다.
 from backend.services.video_services import video_service
-from backend.units.error_handler import (
-    CameraNotFoundException,
-    InvalidCameraRequestException,
-)
+from backend.units.error_handler import CameraNotFoundException, InvalidCameraRequestException
 
 
 # 라우터 등록 및 태그 지정
-router = APIRouter(prefix="/video", tags=["video"], dependencies=[Depends(current_user)])
+router = APIRouter(prefix="/video", tags=["video"])
 logger = logging.getLogger(__name__)
 
 
@@ -50,7 +47,10 @@ class WebRTCAnswer(BaseModel):
 
 # (등록 방식 2) API 로 카메라 등록 -> JSON 파일 기록
 @router.post("/cameras", status_code=201)
-async def register_camera(request: CameraCreateRequest):
+async def register_camera(
+    request: CameraCreateRequest,
+    _current_user: str = Depends(get_current_user),
+):
     """네트워크 카메라(RTSP/HTTP) 등을 JSON 파일에 등록합니다."""
     validate_camera_request(request)
 
@@ -77,14 +77,14 @@ async def register_camera(request: CameraCreateRequest):
 
 # (목록) JSON 파일 기반 카메라 공개 목록 -> 프론트엔드 1차 전달
 @router.get("/cameras")
-async def list_cameras():
+async def list_cameras(_current_user: str = Depends(get_current_user)):
     """프론트엔드에 전달할 카메라 목록을 JSON 파일에서 읽어 반환합니다."""
     return get_camera_list_response()
 
 
 # (등록 방식 1) 서버 로컬 카메라 탐색 -> JSON 파일 기록
 @router.post("/cameras/scan")
-async def scan_cameras():
+async def scan_cameras(_current_user: str = Depends(get_current_user)):
     """서버에 연결된 로컬 카메라(웹캠/USB)를 탐색해 JSON 파일에 기록합니다."""
     cameras = camera_repository.scan_local_cameras()
     return {
@@ -101,7 +101,7 @@ async def scan_cameras():
 @router.post("/offer", response_model=WebRTCAnswer)
 async def create_video_answer(
     offer: WebRTCOffer,
-    username: str = Depends(current_user),
+    current_user: str = Depends(get_current_user),
     camera_id: str | None = Query(
         default=None,
         description="등록된 카메라 ID (서버 USB/네트워크 카메라)",
@@ -116,7 +116,7 @@ async def create_video_answer(
 
     logger.info(
         "영상 연결 인증 완료: username=%s, camera_id=%s, camera_type=%s",
-        username,
+        current_user,
         camera.id,
         camera.type,
     )
@@ -131,7 +131,7 @@ async def create_video_answer(
         remote_offer,
         camera=camera,
     )
-    logger.info("영상 연결 응답 생성 완료: username=%s, camera_type=%s", username, camera.type)
+    logger.info("영상 연결 응답 생성 완료: username=%s, camera_type=%s", current_user, camera.type)
 
     return WebRTCAnswer(
         status=200,

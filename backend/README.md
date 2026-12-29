@@ -51,6 +51,15 @@ ex> pip 26.2.2 from C:... \sm_26_summer_1st_project\.venv\Lib\site-packages\pip 
 **추가2**
 python -m pip install aiortc av
 
+### DB 세션 인증과 카메라 접근 제어
+
+| 요청 | 처리 내용 |
+| --- | --- |
+| `POST /auth/token` | 활성 계정의 비밀번호를 검증하고 세션 토큰을 발급합니다. DB에는 토큰의 SHA-256 해시를 저장합니다. |
+| `GET /auth/session` | 세션 폐기 여부와 사용자 활성 상태를 확인하고 사용자명을 반환합니다. |
+| `/video/*` | 카메라 목록 조회, 등록, 탐색 및 WebRTC 연결 요청에 유효한 Bearer 토큰을 요구합니다. |
+| `POST /auth/logout` | 해당 세션에 폐기 시각을 기록합니다. 이후 같은 토큰으로 접근하면 HTTP 401을 반환합니다. |
+
 ### Windows Electron 연동
 
 - 별도 서버는 위의 MySQL 설정을 사용합니다. 내장 서버는 Windows 사용자별 Electron 데이터 폴더의

@@ -61,5 +61,5 @@ python -m pip install aiortc av
   자동 로그인 선택 시 Electron이 토큰을 암호화해 보관합니다. 로그아웃하면 해당 세션을 폐기합니다.
   자동 로그인 미선택 시 앱 정상 종료 시에도 세션 폐기를 요청합니다.
 - 저장소 루트에서 Python 3.11 가상환경을 .venv에 준비하고
-  `.venv/Scripts/python.exe -m pip install -r packaging/requirements-build.txt` 실행 후
+  `.venv/Scripts/python.exe -m pip install -r backend/requirements.txt` 실행 후
   `npm --prefix front-end run desktop`으로 내장 서버와 함께 실행합니다.

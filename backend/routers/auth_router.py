@@ -10,7 +10,7 @@ from backend.services.auth_services import (
     revoke_session_token,
     verify_session_token,
 )
-from backend.routers.auth_dependencies import bearer_scheme, extract_bearer_token
+from backend.routers.auth_dependencies import bearer_scheme, extract_bearer_token, get_current_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -36,6 +36,11 @@ def issue_token(
     return TokenResponse(
         access_token=create_session_token(db, user),
     )
+
+
+@router.get("/session")
+def session(username: str = Depends(get_current_user)):
+    return {"username": username}
 
 
 @router.post("/logout")

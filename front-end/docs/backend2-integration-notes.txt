@@ -1,0 +1,59 @@
+backend2 연동 변경 및 검증 기록 (2026-11-29)
+
+상태: 2026-11-30 사용자 요청으로 front-end 브랜치 커밋/푸시 진행. 아래는 변경 및 검증 기록.
+가져온 기준: origin/backend2 6b96c64, backend 디렉터리만 반영.
+backend2 및 다른 로컬 브랜치는 수정하지 않음.
+
+backend2 원본에 추가로 수정한 백엔드 코드
+- backend/services/camera_repository.py: 모듈 docstring 다음에
+  from __future__ import annotations 추가.
+- 이유: Python 3.11에서 클래스의 list 메서드가 내장 list 이름을 가려
+  list[dict] 타입 주석 평가 시 TypeError: 'function' object is not subscriptable 발생.
+  주석 평가를 지연하여 서버 import/기동 오류 해결.
+- JSON 저장 방식, API 및 영상 처리 로직은 backend2 원본 그대로.
+- auth_router.py, video_router.py, video_services.py의 기존 front-end 대비 변경은
+  backend2에서 가져온 변경이며, 연동을 위해 별도로 고친 코드가 아님.
+- cameras.json 및 backend/testfront/index.html은 현재 미추적 파일이지만
+  git hash-object로 backend2 원본 blob과 일치함을 확인.
+
+프론트엔드 연동 변경
+- registeredCameraSource.ts (기존 serverSource.ts): 서버 location 반영, 없어진 삭제 API 사용 제외.
+- cameraServerApi.ts (기존 serverVideo.ts): 영상 offer 401 응답 시 인증 무효 이벤트 전달.
+- useCameraServerConnection.ts (기존 useServerAccess.ts): 없어진 /auth/session 대신 서버 상태 확인,
+  JWT 만료 및 영상 요청 401에 따른 재로그인 처리.
+- types/api/camera.ts: location 선택 필드 추가.
+
+이전 작업에서 완료한 검증 (이번 README 대조에서 재실행하지 않음)
+- npm test 48개 통과, npm run lint 및 npm run build:desktop 통과.
+- 별도 임시 백엔드 사본과 임시 자격증명/테스트 영상 사용.
+- 실제 FastAPI/OpenCV 서버, 카메라 등록/목록, Electron 로그인,
+  camera_id 기반 WebRTC 영상 프레임 수신 확인.
+- Electron 완전 종료 후 유효 인증으로 자동 로그인/영상 재연결 확인.
+- 서버 중단 감지, 잘못된 비밀번호 거절, 등록 데이터 재시작 후 유지 확인.
+- 실제 USB/RTSP 카메라, 휴대폰 촬영, 다른 PC/외부망은 미검증.
+
+origin/backend2:front-end/README.md 대조
+- README는 React/Electron 관제 앱이 아닌 정적 WebRTC 테스트 페이지 실행 안내.
+- /auth/token 로그인은 기존 검증과 겹침.
+- README의 핵심 camera_type=webrtc + getUserMedia 브라우저 카메라 재송출은
+  현재 앱에서 검증한 camera_id 서버 영상 수신과 다른 흐름이며 미검증.
+- 휴대폰 동일 Wi-Fi 접속, HTTPS Cloudflare 터널 2개, 방화벽/외부망도 미검증.
+- python -m http.server 5500은 backend2 정적 페이지용이며 현재 React 앱 실행법 아님.
+- 현재 앱 src에는 getUserMedia, camera_type=webrtc, cameras/scan 사용 없음.
+
+같은 브랜치 BACKEND_INTEGRATION_GUIDE.txt 참고
+- 카메라 등록/목록 및 camera_id WebRTC 핵심 흐름은 기존 검증 범위.
+- USB 탐색, 실제 RTSP, 휴대폰 재송출, on/off/error 상태 전이 전체는 미검증.
+- 문서에는 모든 /video/* 인증 필요라고 쓰였으나 현재 backend2 코드에서
+  목록/등록/탐색에는 인증 검사가 없고 offer에 인증 검사가 있음.
+- 현재 serverSource는 상태를 unknown으로 매핑하므로 문서의 서버 상태 뱃지
+  요구사항 전체가 구현/검증되었다고 볼 수 없음.
+
+다음 커밋 설명 초안
+backend2의 backend를 가져오고 기존 Electron 관제 앱의 서버 연동을 조정한다.
+Python 3.11에서 CameraRepository.list 이름 충돌로 발생하던 타입 주석 평가 오류를
+지연 평가로 해결한다. backend2에서 제거된 세션/삭제 API 의존을 정리하고
+카메라 위치 및 인증 만료 처리를 반영한다.
+검증: 단위 테스트 48개, lint, desktop build 및 임시 실제 백엔드와 Electron의
+로그인/서버 영상 수신/재실행 자동 연결/서버 중단 감지.
+미검증: 물리 카메라, 휴대폰 재송출, 외부망/Cloudflare 터널.

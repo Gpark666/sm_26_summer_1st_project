@@ -50,8 +50,17 @@ def _verify_password(password: str, password_hash: str) -> bool:
     return hmac.compare_digest(actual_digest, expected_digest)
 
 
+def has_users(db: Session) -> bool:
+    return db.scalar(select(User.id).limit(1)) is not None
+
+
+def create_initial_user(db: Session, username: str, password: str) -> None:
+    db.add(User(username=username, password_hash=_hash_password(password)))
+    db.commit()
+
+
 def initialize_bootstrap_user(db: Session) -> None:
-    if db.scalar(select(User.id).limit(1)) is not None:
+    if has_users(db):
         return
 
     username = os.getenv("AUTH_USERNAME")
@@ -61,8 +70,7 @@ def initialize_bootstrap_user(db: Session) -> None:
             "사용자 테이블을 초기화하려면 AUTH_USERNAME과 AUTH_PASSWORD가 필요합니다."
         )
 
-    db.add(User(username=username, password_hash=_hash_password(password)))
-    db.commit()
+    create_initial_user(db, username, password)
     logger.info("초기 사용자 계정이 데이터베이스에 등록되었습니다: username=%s", username)
 
 
@@ -102,7 +110,7 @@ def verify_session_token(db: Session, token: str) -> str:
         logger.warning("세션 검증 실패: 사용자 비활성 또는 누락")
         raise InvalidTokenException()
 
-    logger.info("세션 검증 성공: username=%s", user.username)
+    logger.debug("세션 검증 성공: username=%s", user.username)
     return user.username
 
 

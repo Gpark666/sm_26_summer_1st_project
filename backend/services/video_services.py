@@ -7,6 +7,7 @@ from aiortc import MediaStreamTrack, RTCPeerConnection, RTCSessionDescription, V
 from aiortc.contrib.media import MediaRelay
 from aiortc.mediastreams import MediaStreamError
 from av import VideoFrame
+from backend.services.detection_services import detection_service
 
 # 카메라 정보(Camera)와 저장소는 JSON 파일 기반 camera_repository 를 그대로 사용합니다.
 from backend.services.camera_repository import (
@@ -90,13 +91,17 @@ class WebRTCSource(CameraSource):
 class CameraVideoTrack(VideoStreamTrack):
     """CameraSource의 프레임을 WebRTC 송출 트랙으로 변환합니다."""
 
-    def __init__(self, source: CameraSource):
+    def __init__(self, source: CameraSource, camera_id: str):
         super().__init__()
         self.source = source
+        self.camera_id = camera_id
+        self.frame_id = 0
 
     async def recv(self) -> VideoFrame:
         pts, time_base = await self.next_timestamp()
         frame = await self.source.read()
+        detection_service.submit(self.camera_id, self.frame_id, frame)
+        self.frame_id += 1
         frame.pts = pts
         frame.time_base = time_base
         return frame
@@ -149,7 +154,7 @@ class VideoService:
 
             ai_source = WebRTCSource(self.relay.subscribe(track))
             self.incoming_sources.setdefault(peer_connection, set()).add(ai_source)
-            task = asyncio.create_task(self._consume_for_ai(ai_source))
+            task = asyncio.create_task(self._consume_for_ai(ai_source, camera.id))
             self.incoming_tasks.add(task)
             task.add_done_callback(self.incoming_tasks.discard)
 
@@ -157,13 +162,13 @@ class VideoService:
             if camera.type == "local":
                 source: CameraSource = LocalCameraSource(camera.camera_index)
                 self.sources[peer_connection] = source
-                peer_connection.addTrack(CameraVideoTrack(source))
+                peer_connection.addTrack(CameraVideoTrack(source, camera.id))
             elif camera.type == "network":
                 if not camera.camera_url:
                     raise CameraNotFoundException("네트워크 카메라 주소가 필요합니다.")
                 source = NetworkCameraSource(camera.camera_url)
                 self.sources[peer_connection] = source
-                peer_connection.addTrack(CameraVideoTrack(source))
+                peer_connection.addTrack(CameraVideoTrack(source, camera.id))
 
             await peer_connection.setRemoteDescription(offer)
             answer = await peer_connection.createAnswer()
@@ -185,20 +190,15 @@ class VideoService:
             camera_repository.update_status(camera.id, "error")
             raise StreamDisconnectedException() from exc
 
-    async def _consume_for_ai(self, source: WebRTCSource) -> None:
+    async def _consume_for_ai(self, source: WebRTCSource, camera_id: str) -> None:
         try:
+            frame_id = 0
             while True:
                 frame = await source.read()
-                await self._send_to_ai_server(frame)
+                detection_service.submit(camera_id, frame_id, frame)
+                frame_id += 1
         except (StreamDisconnectedException, VideoReadException):
             source.close()
-#ai서버 생길 시 고칠 부분========!!!
-#ai서버 생길 시 고칠 부분========!!!
-    async def _send_to_ai_server(self, frame: VideoFrame) -> None: #ai서버 생길 시 고칠 부분========!!!
-        """AI 서버 연동 지점입니다. 연동 전에는 영상을 소비하기만 합니다."""
-        await asyncio.sleep(0)
-#ai서버 생길 시 고칠 부분========!!!
-#ai서버 생길 시 고칠 부분========!!!
     async def close_connection(self, peer_connection: RTCPeerConnection) -> None:
         source = self.sources.pop(peer_connection, None)
         if source:
@@ -219,5 +219,8 @@ class VideoService:
     async def close_all(self) -> None:
         for peer_connection in list(self.peer_connections):
             await self.close_connection(peer_connection)
+        for task in self.incoming_tasks:
+            task.cancel()
+        await asyncio.gather(*list(self.incoming_tasks), return_exceptions=True)
 
 video_service = VideoService()

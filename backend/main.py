@@ -9,6 +9,12 @@ from backend.services.auth_services import initialize_bootstrap_user
 from backend.units.error_handler import register_exception_handlers
 from backend.routers.auth_router import router as auth_router
 from backend.routers.video_router import router as video_router
+from backend.routers.detection_router import router as detection_router
+from backend.services.detection_services import detection_service
+from backend.services.video_services import video_service
+from backend.units.logging_setup import configure_logging
+
+configure_logging()
 
 # Uvicorn CMD에 인증/영상 상태를 시간, 레벨, 모듈명과 함께 표시합니다.
 logging.basicConfig(
@@ -19,10 +25,15 @@ logging.basicConfig(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    initialize_database()
-    with create_db_session() as db:
-        initialize_bootstrap_user(db)
-    yield
+    if not getattr(app.state, "desktop", False):
+        initialize_database()
+        with create_db_session() as db:
+            initialize_bootstrap_user(db)
+    try:
+        yield
+    finally:
+        await video_service.close_all()
+        await detection_service.close()
 
 
 app = FastAPI(lifespan=lifespan)
@@ -46,3 +57,4 @@ def root():
 
 app.include_router(video_router)
 app.include_router(auth_router)
+app.include_router(detection_router)

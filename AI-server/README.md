@@ -1,5 +1,29 @@
 # AI Server
 
+현재 구현과 실행 방법은 [RUNBOOK.md](RUNBOOK.md)를 참고하세요.
+현재 주 경로는 스트림 서버가 이미지 탐지를 요청하고 결과를 받아 프론트로 전달하는 방식입니다.
+
+```text
+스트림 서버 → POST /detect → router → services → app(디코딩·YOLO)
+스트림 서버 ← 객체 클래스·신뢰도·원본 좌표 ← 결과 조합
+스트림 서버 → 프론트 시각화
+```
+
+```text
+AI-server/
+├── app/
+│   ├── main.py                 # 앱 생성·모델 초기화·라우터 등록
+│   ├── images.py               # 이미지 디코딩
+│   ├── inference/detector.py   # YOLO 모델 추론
+│   ├── worker.py               # 파일/기존 pull 방식의 독립 검증 도구
+│   └── backend.py              # 검증 도구용 백엔드 인증 클라이언트
+├── router/detection_router.py  # HTTP 입력 검증·서비스 호출
+├── services/detection_service.py # app 기능 조합·결과 반환
+└── tests/
+```
+
+아래 내용은 이전 pull 방식 검토 당시의 초기 설계 초안입니다.
+
 실시간 영상 프레임에서 객체를 탐지하고, 표준화된 탐지 이벤트를 생성하는 서비스입니다.
 
 ## 목표
